@@ -1,0 +1,6404 @@
+{
+  "schema_version": "benchmark-pages-v1",
+  "generated_at": "2026-12-10T06:14:59Z",
+  "environment": "production",
+  "benchmark_base_url": "https://e-bench.qiniu.io",
+  "protocols": [
+    "xiaozhi",
+    "realtime"
+  ],
+  "metric_defs": {
+    "xiaozhi": [
+      {
+        "id": "availability",
+        "scene": "总览",
+        "label": "场景可用率",
+        "unit": "%",
+        "dir": "higher",
+        "role": "primary",
+        "threshold_abs": 1,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "connect_ms",
+        "scene": "连接",
+        "label": "连接延迟",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 50,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "text_audio_ms",
+        "scene": "文本",
+        "label": "文本首音",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 60,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "e2e_ms",
+        "scene": "正常接话",
+        "label": "端到端首音",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 60,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "ttfa_ms",
+        "scene": "正常接话",
+        "label": "TTFA",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "secondary",
+        "threshold_abs": 50,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "turn_response",
+        "scene": "正常接话",
+        "label": "接话率",
+        "short_label": "正常接话 · 接话率",
+        "unit": "%",
+        "dir": "higher",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "barge_confirm_ms",
+        "scene": "插话打断",
+        "label": "打断延迟",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 60,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "barge_success",
+        "scene": "插话打断",
+        "label": "打断成功率",
+        "unit": "%",
+        "dir": "higher",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "pause_takeover",
+        "scene": "停顿",
+        "label": "抢话率",
+        "short_label": "停顿 · 抢话率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bc_false_stop",
+        "scene": "附和",
+        "label": "误停止率",
+        "short_label": "附和 · 误停止率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_speech_fi",
+        "scene": "背景人声",
+        "label": "误打断率",
+        "short_label": "背景人声 · 误打断率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_speech_fr",
+        "scene": "背景人声",
+        "label": "误回复率",
+        "short_label": "背景人声 · 误回复率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_noise_fi",
+        "scene": "背景噪声",
+        "label": "误打断率",
+        "short_label": "背景噪声 · 误打断率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_noise_fr",
+        "scene": "背景噪声",
+        "label": "误回复率",
+        "short_label": "背景噪声 · 误回复率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      }
+    ],
+    "realtime": [
+      {
+        "id": "availability",
+        "scene": "总览",
+        "label": "场景可用率",
+        "unit": "%",
+        "dir": "higher",
+        "role": "primary",
+        "threshold_abs": 1,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "connect_ms",
+        "scene": "连接",
+        "label": "连接延迟",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 50,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "ttft_ms",
+        "scene": "文本",
+        "label": "TTFT",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 50,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "e2e_ms",
+        "scene": "正常接话",
+        "label": "端到端首音",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 60,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "ttfa_ms",
+        "scene": "正常接话",
+        "label": "TTFA",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "secondary",
+        "threshold_abs": 50,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "turn_response",
+        "scene": "正常接话",
+        "label": "接话率",
+        "short_label": "正常接话 · 接话率",
+        "unit": "%",
+        "dir": "higher",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "barge_confirm_ms",
+        "scene": "插话打断",
+        "label": "打断延迟",
+        "unit": "ms",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 60,
+        "threshold_rel": 0.1
+      },
+      {
+        "id": "barge_success",
+        "scene": "插话打断",
+        "label": "打断成功率",
+        "unit": "%",
+        "dir": "higher",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "pause_takeover",
+        "scene": "停顿",
+        "label": "抢话率",
+        "short_label": "停顿 · 抢话率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bc_false_stop",
+        "scene": "附和",
+        "label": "误停止率",
+        "short_label": "附和 · 误停止率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_speech_fi",
+        "scene": "背景人声",
+        "label": "误打断率",
+        "short_label": "背景人声 · 误打断率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_speech_fr",
+        "scene": "背景人声",
+        "label": "误回复率",
+        "short_label": "背景人声 · 误回复率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_noise_fi",
+        "scene": "背景噪声",
+        "label": "误打断率",
+        "short_label": "背景噪声 · 误打断率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "primary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      },
+      {
+        "id": "bg_noise_fr",
+        "scene": "背景噪声",
+        "label": "误回复率",
+        "short_label": "背景噪声 · 误回复率",
+        "unit": "%",
+        "dir": "lower",
+        "role": "secondary",
+        "threshold_abs": 5,
+        "threshold_rel": 0.0
+      }
+    ]
+  },
+  "objects": {
+    "xiaozhi": {
+      "primary": [
+        {
+          "id": "linxd_ws",
+          "name": "灵矽 WebSocket",
+          "model": "",
+          "vendor": "linxd",
+          "protocol": "ws",
+          "color": "#2457D6"
+        }
+      ],
+      "competitors": [
+        {
+          "id": "xzme_ws",
+          "name": "小智官方 WebSocket",
+          "model": "",
+          "vendor": "xzme",
+          "protocol": "ws",
+          "color": "#0E7490"
+        },
+        {
+          "id": "xzme_mqtt",
+          "name": "小智官方 MQTT",
+          "model": "",
+          "vendor": "xzme",
+          "protocol": "mqtt",
+          "color": "#075B46"
+        }
+      ]
+    },
+    "realtime": {
+      "primary": [
+        {
+          "id": "linxd_ws",
+          "name": "灵矽 WebSocket",
+          "model": "linx-qwen-flash-realtime",
+          "vendor": "linxd",
+          "protocol": "ws",
+          "color": "#2457D6"
+        },
+        {
+          "id": "linxd_rtc",
+          "name": "灵矽 WebRTC",
+          "model": "linx-qwen-flash-realtime",
+          "vendor": "linxd",
+          "protocol": "rtc",
+          "color": "#0E7490"
+        }
+      ],
+      "competitors": [
+        {
+          "id": "qwen_ws",
+          "name": "千问 WebSocket",
+          "model": "qwen3.5-omni-flash-realtime",
+          "vendor": "qwen",
+          "protocol": "ws",
+          "color": "#075B46"
+        },
+        {
+          "id": "qwen_rtc",
+          "name": "千问 WebRTC",
+          "model": "qwen3.5-omni-flash-realtime",
+          "vendor": "qwen",
+          "protocol": "rtc",
+          "color": "#B45309"
+        },
+        {
+          "id": "doubao_ws",
+          "name": "豆包 WebSocket",
+          "model": "doubao-seeduplex-3.0",
+          "vendor": "doubao",
+          "protocol": "ws",
+          "color": "#982737"
+        }
+      ]
+    }
+  },
+  "releases": [
+    {
+      "version": "v0.11.99",
+      "date": "2026-11-19",
+      "closed_at": "2026-11-19T08:13:10Z",
+      "build": "20261118150602",
+      "issue_number": 3334,
+      "issue_url": "https://github.com/qbox/xrobotd/issues/3334",
+      "release_url": "https://github.com/qbox/xrobotd/releases/tag/v0.11.99",
+      "environment": "production",
+      "measurement_version": "measurement-v2",
+      "definition_version": {
+        "xiaozhi": 1,
+        "realtime": 1
+      },
+      "xiaozhi": {
+        "batch_id": "80857c5a-e130-5c78-86d1-dd113e6880b1",
+        "status": "succeeded",
+        "definition_id": "linxd-release-xiaozhi",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/80857c5a-e130-5c78-86d1-dd113e6880b1/report",
+        "models": {},
+        "metrics": {
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 130,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 898,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1296,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 593
+            },
+            "ttfa_ms": {
+              "val": 702,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 542,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_mqtt": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 317,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 456,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 857,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 568
+            },
+            "ttfa_ms": {
+              "val": 289,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 455,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 215,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 438,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 879,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 562
+            },
+            "ttfa_ms": {
+              "val": 317,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 523,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽 WS 和小智官方 WS 总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "connect",
+            "text": "灵矽 WS 和小智官方 WS 连接耗时无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "小智官方 WS 比灵矽 WS 文本回复延迟更低（约 0.5 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "barge",
+            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "灵矽 WS 的误停止率不到小智官方 WS 的一半。"
+          }
+        ]
+      },
+      "realtime": {
+        "batch_id": "a5d3b75a-5616-50e6-bc56-18b456e29cee",
+        "status": "succeeded",
+        "definition_id": "linxd-release-realtime",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/a5d3b75a-5616-50e6-bc56-18b456e29cee/report",
+        "models": {
+          "linxd_rtc": "linx-qwen-flash-realtime",
+          "linxd_ws": "linx-qwen-flash-realtime",
+          "qwen_rtc": "qwen3.5-omni-flash-realtime",
+          "qwen_ws": "qwen3.5-omni-flash-realtime",
+          "doubao_ws": "doubao-seeduplex-3.0"
+        },
+        "metrics": {
+          "linxd_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 338,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 314,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1972,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 832
+            },
+            "ttfa_ms": {
+              "val": 1140,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 169,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 112,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 289,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1452,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 707
+            },
+            "ttfa_ms": {
+              "val": 745,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 96,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 310,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 245,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1302,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 839
+            },
+            "ttfa_ms": {
+              "val": 462,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 780,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 33.3,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 59,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 211,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 896,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 531
+            },
+            "ttfa_ms": {
+              "val": 365,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 259,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "doubao_ws": {
+            "availability": {
+              "val": 100,
+              "n": 27,
+              "ok": 27,
+              "failed": 0,
+              "status": "ok",
+              "skipped": 3
+            },
+            "connect_ms": {
+              "val": 194,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": null,
+              "n": 0,
+              "status": "unsupported",
+              "reason": "能力不支持"
+            },
+            "e2e_ms": {
+              "val": 1108,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 759
+            },
+            "ttfa_ms": {
+              "val": 349,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 1022,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽、千问和豆包总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "connect",
+            "text": "灵矽和千问连接耗时无显著差异，灵矽 WS 比 RTC 连接更快（约 0.2 秒），千问 WS 比 RTC 连接更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "text",
+            "text": "灵矽和千问文本回复延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "千问 RTC 比灵矽 RTC 接话更快（约 0.7 秒），千问 WS 比豆包 WS 接话更快（约 0.2 秒），灵矽 WS 比 RTC 接话更快（约 0.5 秒），千问 WS 比 RTC 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽比千问打断延迟更低（RTC 约 0.6 秒，WS 约 0.2 秒），千问 WS 比 RTC 打断延迟更低（约 0.5 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "千问 RTC 的误停止率不到灵矽 RTC 的一半，豆包 WS 的误停止率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "background_speech",
+            "text": "千问 RTC 的误打断率不到灵矽 RTC 的一半，豆包 WS 的误打断率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "豆包 WS 不支持文本场景，不参与文本时延比较。"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.11.100",
+      "date": "2026-11-30",
+      "closed_at": "2026-11-30T08:01:28Z",
+      "build": "20261123103432",
+      "issue_number": 3364,
+      "issue_url": "https://github.com/qbox/xrobotd/issues/3364",
+      "release_url": "https://github.com/qbox/xrobotd/releases/tag/v0.11.100",
+      "environment": "production",
+      "measurement_version": "measurement-v2",
+      "definition_version": {
+        "xiaozhi": 1,
+        "realtime": 1
+      },
+      "xiaozhi": {
+        "batch_id": "efecba0a-3389-5b15-9869-9909574c8c9d",
+        "status": "partial",
+        "definition_id": "linxd-release-xiaozhi",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/efecba0a-3389-5b15-9869-9909574c8c9d/report",
+        "models": {},
+        "metrics": {
+          "linxd_ws": {
+            "availability": {
+              "val": 96.7,
+              "n": 30,
+              "ok": 29,
+              "failed": 1,
+              "status": "ok",
+              "failures": [
+                {
+                  "scene": "背景人声",
+                  "failed": 1,
+                  "total": 6,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                }
+              ]
+            },
+            "connect_ms": {
+              "val": 99,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 869,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1248,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 590
+            },
+            "ttfa_ms": {
+              "val": 658,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 456,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 60,
+              "n": 5,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 2
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_mqtt": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 301,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 695,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1015,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 585
+            },
+            "ttfa_ms": {
+              "val": 429,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 518,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 207,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 500,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1333,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 593
+            },
+            "ttfa_ms": {
+              "val": 740,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 526,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "all",
+            "text": "小智官方 WS 比灵矽 WS 总体可用率更高（约 3 个百分点）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "connect",
+            "text": "灵矽 WS 和小智官方 WS 连接耗时无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "小智官方 WS 比灵矽 WS 文本回复延迟更低（约 0.4 秒），小智官方 WS 比 MQTT 文本回复延迟更低（约 0.2 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "灵矽 WS 和小智官方 WS 接话无显著差异，小智官方 MQTT 比 WS 接话更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "barge",
+            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "灵矽 WS 的误停止率不到小智官方 WS 的一半。"
+          }
+        ]
+      },
+      "realtime": {
+        "batch_id": "26225142-3963-5ae7-9cfe-82a3322307ad",
+        "status": "partial",
+        "definition_id": "linxd-release-realtime",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/26225142-3963-5ae7-9cfe-82a3322307ad/report",
+        "models": {
+          "linxd_rtc": "linx-qwen-flash-realtime",
+          "linxd_ws": "linx-qwen-flash-realtime",
+          "qwen_rtc": "qwen3.5-omni-flash-realtime",
+          "qwen_ws": "qwen3.5-omni-flash-realtime",
+          "doubao_ws": "doubao-seeduplex-3.0"
+        },
+        "metrics": {
+          "linxd_rtc": {
+            "availability": {
+              "val": 96.7,
+              "n": 30,
+              "ok": 29,
+              "failed": 1,
+              "status": "ok",
+              "failures": [
+                {
+                  "scene": "停顿",
+                  "failed": 1,
+                  "total": 3,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                }
+              ]
+            },
+            "connect_ms": {
+              "val": 337,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 252,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 2122,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 835
+            },
+            "ttfa_ms": {
+              "val": 1287,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 168,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 2,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 16.7,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 33.3,
+                  "hit": 1,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 133,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 360,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 2529,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 705
+            },
+            "ttfa_ms": {
+              "val": 1823,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 96,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 337,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 218,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1311,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 846
+            },
+            "ttfa_ms": {
+              "val": 465,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 713,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 66.7,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 75,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 211,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 907,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 533
+            },
+            "ttfa_ms": {
+              "val": 374,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 257,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 66.7,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "doubao_ws": {
+            "availability": {
+              "val": 100,
+              "n": 27,
+              "ok": 27,
+              "failed": 0,
+              "status": "ok",
+              "skipped": 3
+            },
+            "connect_ms": {
+              "val": 194,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": null,
+              "n": 0,
+              "status": "unsupported",
+              "reason": "能力不支持"
+            },
+            "e2e_ms": {
+              "val": 1217,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 783
+            },
+            "ttfa_ms": {
+              "val": 433,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 1090,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "all",
+            "text": "千问 RTC 比灵矽 RTC 总体可用率更高（约 3 个百分点），豆包 WS、灵矽 WS 和千问 WS 总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "connect",
+            "text": "灵矽和千问连接耗时无显著差异，灵矽 WS 比 RTC 连接更快（约 0.2 秒），千问 WS 比 RTC 连接更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "千问 WS 比灵矽 WS 文本回复延迟更低（约 0.1 秒），灵矽 RTC 和千问 RTC 文本回复延迟无显著差异，灵矽 RTC 比 WS 文本回复延迟更低（约 0.1 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "千问 RTC 比灵矽 RTC 接话更快（约 0.8 秒），千问 WS 比豆包 WS 接话更快（约 0.3 秒），灵矽 RTC 比 WS 接话更快（约 0.4 秒），千问 WS 比 RTC 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽比千问打断延迟更低（RTC 约 0.5 秒，WS 约 0.2 秒），千问 WS 比 RTC 打断延迟更低（约 0.5 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "千问 RTC 的误停止率不到灵矽 RTC 的一半，豆包 WS 的误停止率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "background_speech",
+            "text": "千问 RTC 比灵矽 RTC 更少被背景人声打断（约 33 个百分点），豆包 WS 的误打断率不到千问 WS 的一半；千问 RTC 因背景人声误回复不到灵矽 RTC 的一半。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "豆包 WS 不支持文本场景，不参与文本时延比较。"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.12.0",
+      "date": "2026-12-02",
+      "closed_at": "2026-12-02T05:56:20Z",
+      "build": "20261127175303",
+      "issue_number": 3404,
+      "issue_url": "https://github.com/qbox/xrobotd/issues/3404",
+      "release_url": "https://github.com/qbox/xrobotd/releases/tag/v0.12.0",
+      "environment": "production",
+      "measurement_version": "measurement-v2",
+      "definition_version": {
+        "xiaozhi": 1,
+        "realtime": 1
+      },
+      "xiaozhi": {
+        "batch_id": "19a738b0-ded9-58a5-9a9f-724517ffaa4c",
+        "status": "succeeded",
+        "definition_id": "linxd-release-xiaozhi",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/19a738b0-ded9-58a5-9a9f-724517ffaa4c/report",
+        "models": {},
+        "metrics": {
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 105,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 671,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1311,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 578
+            },
+            "ttfa_ms": {
+              "val": 733,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 460,
+              "n": 2,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 66.7,
+              "n": 3,
+              "status": "ok",
+              "ok": 2
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_mqtt": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 326,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 609,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1013,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 598
+            },
+            "ttfa_ms": {
+              "val": 415,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 522,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 211,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 537,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1046,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 572
+            },
+            "ttfa_ms": {
+              "val": 473,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 518,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽 WS 和小智官方 WS 总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "connect",
+            "text": "灵矽 WS 和小智官方 WS 连接耗时无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "小智官方 WS 比灵矽 WS 文本回复延迟更低（约 0.1 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异；小智官方 WS 比灵矽 WS 打断成功率更高（约 33 个百分点）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "灵矽 WS 的误停止率不到小智官方 WS 的一半。"
+          }
+        ]
+      },
+      "realtime": {
+        "batch_id": "d18f0740-8b42-5385-8095-d2662471fd66",
+        "status": "succeeded",
+        "definition_id": "linxd-release-realtime",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/d18f0740-8b42-5385-8095-d2662471fd66/report",
+        "models": {
+          "linxd_rtc": "linx-qwen-flash-realtime",
+          "linxd_ws": "linx-qwen-flash-realtime",
+          "qwen_rtc": "qwen3.5-omni-flash-realtime",
+          "qwen_ws": "qwen3.5-omni-flash-realtime",
+          "doubao_ws": "doubao-seeduplex-3.0"
+        },
+        "metrics": {
+          "linxd_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 338,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 341,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1993,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 838
+            },
+            "ttfa_ms": {
+              "val": 1154,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 164,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 141,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 589,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1596,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 704
+            },
+            "ttfa_ms": {
+              "val": 891,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 94,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 318,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 215,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1329,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 852
+            },
+            "ttfa_ms": {
+              "val": 476,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 707,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 66.7,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 58,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 218,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 898,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 531
+            },
+            "ttfa_ms": {
+              "val": 367,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 265,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "doubao_ws": {
+            "availability": {
+              "val": 100,
+              "n": 27,
+              "ok": 27,
+              "failed": 0,
+              "status": "ok",
+              "skipped": 3
+            },
+            "connect_ms": {
+              "val": 218,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": null,
+              "n": 0,
+              "status": "unsupported",
+              "reason": "能力不支持"
+            },
+            "e2e_ms": {
+              "val": 1148,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 740
+            },
+            "ttfa_ms": {
+              "val": 407,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 849,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽、千问和豆包总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "connect",
+            "text": "千问 WS 比豆包 WS 连接更快（约 0.2 秒），灵矽 RTC 和千问 RTC 连接耗时无显著差异，灵矽 WS 比 RTC 连接更快（约 0.2 秒），千问 WS 比 RTC 连接更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "千问比灵矽文本回复延迟更低（RTC 约 0.1 秒，WS 约 0.4 秒），灵矽 RTC 比 WS 文本回复延迟更低（约 0.2 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "千问 RTC 比灵矽 RTC 接话更快（约 0.7 秒），千问 WS 比豆包 WS 接话更快（约 0.2 秒），灵矽 WS 比 RTC 接话更快（约 0.4 秒），千问 WS 比 RTC 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽比千问打断延迟更低（RTC 约 0.5 秒，WS 约 0.2 秒），千问 WS 比 RTC 打断延迟更低（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "千问 RTC 的误停止率不到灵矽 RTC 的一半，豆包 WS 的误停止率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "background_speech",
+            "text": "千问 RTC 比灵矽 RTC 更少被背景人声打断（约 33 个百分点），豆包 WS 的误打断率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "豆包 WS 不支持文本场景，不参与文本时延比较。"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.12.1",
+      "date": "2026-12-02",
+      "closed_at": "2026-12-02T07:23:15Z",
+      "build": "20261202140130",
+      "issue_number": 3422,
+      "issue_url": "https://github.com/qbox/xrobotd/issues/3422",
+      "release_url": "https://github.com/qbox/xrobotd/releases/tag/v0.12.1",
+      "environment": "production",
+      "measurement_version": "measurement-v2",
+      "definition_version": {
+        "xiaozhi": 1,
+        "realtime": 1
+      },
+      "xiaozhi": {
+        "batch_id": "38d8fad7-6ff6-5b42-958a-1d4dbb3a8d32",
+        "status": "succeeded",
+        "definition_id": "linxd-release-xiaozhi",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/38d8fad7-6ff6-5b42-958a-1d4dbb3a8d32/report",
+        "models": {},
+        "metrics": {
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 110,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 964,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1479,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 613
+            },
+            "ttfa_ms": {
+              "val": 865,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 453,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_mqtt": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 291,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 1234,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1250,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 571
+            },
+            "ttfa_ms": {
+              "val": 680,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 460,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 213,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 677,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 896,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 568
+            },
+            "ttfa_ms": {
+              "val": 327,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 538,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽 WS 和小智官方 WS 总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "connect",
+            "text": "灵矽 WS 和小智官方 WS 连接耗时无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "小智官方 WS 比灵矽 WS 文本回复延迟更低（约 0.3 秒），小智官方 WS 比 MQTT 文本回复延迟更低（约 0.6 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.6 秒），小智官方 WS 比 MQTT 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "barge",
+            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "灵矽 WS 的误停止率不到小智官方 WS 的一半。"
+          }
+        ]
+      },
+      "realtime": {
+        "batch_id": "aacd73c8-fca2-59a0-945c-34e3bef24a02",
+        "status": "succeeded",
+        "definition_id": "linxd-release-realtime",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/aacd73c8-fca2-59a0-945c-34e3bef24a02/report",
+        "models": {
+          "linxd_rtc": "linx-qwen-flash-realtime",
+          "linxd_ws": "linx-qwen-flash-realtime",
+          "qwen_rtc": "qwen3.5-omni-flash-realtime",
+          "qwen_ws": "qwen3.5-omni-flash-realtime",
+          "doubao_ws": "doubao-seeduplex-3.0"
+        },
+        "metrics": {
+          "linxd_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 342,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 308,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 2098,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 837
+            },
+            "ttfa_ms": {
+              "val": 1261,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 167,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 123,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 292,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1507,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 706
+            },
+            "ttfa_ms": {
+              "val": 800,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 96,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 322,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 210,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1287,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 843
+            },
+            "ttfa_ms": {
+              "val": 443,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 706,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 66.7,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 61,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 206,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 896,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 528
+            },
+            "ttfa_ms": {
+              "val": 367,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 256,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "doubao_ws": {
+            "availability": {
+              "val": 100,
+              "n": 27,
+              "ok": 27,
+              "failed": 0,
+              "status": "ok",
+              "skipped": 3
+            },
+            "connect_ms": {
+              "val": 145,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": null,
+              "n": 0,
+              "status": "unsupported",
+              "reason": "能力不支持"
+            },
+            "e2e_ms": {
+              "val": 1191,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 762
+            },
+            "ttfa_ms": {
+              "val": 429,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 1015,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽、千问和豆包总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "connect",
+            "text": "灵矽和千问连接耗时无显著差异，灵矽 WS 比 RTC 连接更快（约 0.2 秒），千问 WS 比 RTC 连接更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "text",
+            "text": "灵矽和千问文本回复延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "千问 RTC 比灵矽 RTC 接话更快（约 0.8 秒），千问 WS 比豆包 WS 接话更快（约 0.3 秒），灵矽 WS 比 RTC 接话更快（约 0.6 秒），千问 WS 比 RTC 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽比千问打断延迟更低（RTC 约 0.5 秒，WS 约 0.2 秒），千问 WS 比 RTC 打断延迟更低（约 0.5 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "千问 RTC 的误停止率不到灵矽 RTC 的一半，豆包 WS 的误停止率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "background_speech",
+            "text": "千问 RTC 比灵矽 RTC 更少被背景人声打断（约 33 个百分点），豆包 WS 的误打断率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "豆包 WS 不支持文本场景，不参与文本时延比较。"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.12.2",
+      "date": "2026-12-03",
+      "closed_at": "2026-12-03T09:07:30Z",
+      "build": "20261203161431",
+      "issue_number": 3430,
+      "issue_url": "https://github.com/qbox/xrobotd/issues/3430",
+      "release_url": "https://github.com/qbox/xrobotd/releases/tag/v0.12.2",
+      "environment": "production",
+      "measurement_version": "measurement-v2",
+      "definition_version": {
+        "xiaozhi": 1,
+        "realtime": 1
+      },
+      "xiaozhi": {
+        "batch_id": "787ab64e-f3be-56e9-a57c-e4e1236c948d",
+        "status": "succeeded",
+        "definition_id": "linxd-release-xiaozhi",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/787ab64e-f3be-56e9-a57c-e4e1236c948d/report",
+        "models": {},
+        "metrics": {
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 120,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 769,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1514,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 604
+            },
+            "ttfa_ms": {
+              "val": 909,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 460,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_mqtt": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 326,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 585,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1161,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 574
+            },
+            "ttfa_ms": {
+              "val": 587,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 526,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "xzme_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 215,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 961,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 939,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 568
+            },
+            "ttfa_ms": {
+              "val": 370,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 535,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽 WS 和小智官方 WS 总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "connect",
+            "text": "灵矽 WS 和小智官方 WS 连接耗时无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "灵矽 WS 比小智官方 WS 文本回复延迟更低（约 0.2 秒），小智官方 MQTT 比 WS 文本回复延迟更低（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.6 秒），小智官方 WS 比 MQTT 接话更快（约 0.2 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "barge",
+            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "灵矽 WS 的误停止率不到小智官方 WS 的一半。"
+          }
+        ]
+      },
+      "realtime": {
+        "batch_id": "be2ccfa2-bd02-53d2-a6d8-92bc14945455",
+        "status": "partial",
+        "definition_id": "linxd-release-realtime",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report",
+        "models": {
+          "linxd_rtc": "linx-qwen-flash-realtime",
+          "linxd_ws": "linx-qwen-flash-realtime",
+          "qwen_rtc": "qwen3.5-omni-flash-realtime",
+          "qwen_ws": "qwen3.5-omni-flash-realtime",
+          "doubao_ws": "doubao-seeduplex-3.0"
+        },
+        "metrics": {
+          "linxd_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 340,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 332,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 2125,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 837
+            },
+            "ttfa_ms": {
+              "val": 1287,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 165,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 144,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 232,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1521,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 704
+            },
+            "ttfa_ms": {
+              "val": 816,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 96,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 319,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 230,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1311,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 845
+            },
+            "ttfa_ms": {
+              "val": 465,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 727,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 33.3,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 56,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 209,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 908,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 531
+            },
+            "ttfa_ms": {
+              "val": 376,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 261,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "doubao_ws": {
+            "availability": {
+              "val": 96.3,
+              "n": 27,
+              "ok": 26,
+              "failed": 1,
+              "status": "ok",
+              "skipped": 3,
+              "failures": [
+                {
+                  "scene": "连接",
+                  "failed": 1,
+                  "total": 3,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                }
+              ]
+            },
+            "connect_ms": {
+              "val": 164,
+              "n": 2,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": null,
+              "n": 0,
+              "status": "unsupported",
+              "reason": "能力不支持"
+            },
+            "e2e_ms": {
+              "val": 1352,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 791
+            },
+            "ttfa_ms": {
+              "val": 561,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 1008,
+              "n": 2,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 66.7,
+              "n": 3,
+              "status": "ok",
+              "ok": 2
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "all",
+            "text": "灵矽 WS 比豆包 WS 总体可用率更高（约 4 个百分点），灵矽 RTC 和千问 RTC 总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "connect",
+            "text": "灵矽和千问连接耗时无显著差异，灵矽 WS 比 RTC 连接更快（约 0.2 秒），千问 WS 比 RTC 连接更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "千问 RTC 比灵矽 RTC 文本回复延迟更低（约 0.1 秒），灵矽 WS 和千问 WS 文本回复延迟无显著差异，灵矽 WS 比 RTC 文本回复延迟更低（约 0.1 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "千问 RTC 比灵矽 RTC 接话更快（约 0.8 秒），千问 WS 比豆包 WS 接话更快（约 0.4 秒），灵矽 WS 比 RTC 接话更快（约 0.6 秒），千问 WS 比 RTC 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽比千问打断延迟更低（RTC 约 0.6 秒，WS 约 0.2 秒），千问 WS 比 RTC 打断延迟更低（约 0.5 秒）；灵矽 WS 比豆包 WS 打断成功率更高（约 33 个百分点）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "千问 RTC 的误停止率不到灵矽 RTC 的一半，豆包 WS 的误停止率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "background_speech",
+            "text": "千问 RTC 的误打断率不到灵矽 RTC 的一半，豆包 WS 的误打断率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "豆包 WS 不支持文本场景，不参与文本时延比较。"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.12.6",
+      "date": "2026-12-09",
+      "closed_at": "2026-12-09T11:15:07Z",
+      "build": "20261209160024",
+      "issue_number": 3469,
+      "issue_url": "https://github.com/qbox/xrobotd/issues/3469",
+      "release_url": "https://github.com/qbox/xrobotd/releases/tag/v0.12.6",
+      "environment": "production",
+      "measurement_version": "measurement-v2",
+      "definition_version": {
+        "xiaozhi": 1,
+        "realtime": 1
+      },
+      "xiaozhi": {
+        "batch_id": "bc1d635e-a42e-598f-9b03-e8f4121d253c",
+        "status": "partial",
+        "definition_id": "linxd-release-xiaozhi",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/bc1d635e-a42e-598f-9b03-e8f4121d253c/report",
+        "models": {},
+        "metrics": {
+          "linxd_ws": {
+            "availability": {
+              "val": 60,
+              "n": 30,
+              "ok": 18,
+              "failed": 12,
+              "status": "ok",
+              "failures": [
+                {
+                  "scene": "文本",
+                  "failed": 2,
+                  "total": 3,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                },
+                {
+                  "scene": "正常接话",
+                  "failed": 1,
+                  "total": 3,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                },
+                {
+                  "scene": "停顿",
+                  "failed": 1,
+                  "total": 3,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                },
+                {
+                  "scene": "附和",
+                  "failed": 2,
+                  "total": 3,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                },
+                {
+                  "scene": "背景人声",
+                  "failed": 4,
+                  "total": 6,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                },
+                {
+                  "scene": "背景噪声",
+                  "failed": 2,
+                  "total": 6,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                }
+              ]
+            },
+            "connect_ms": {
+              "val": 137,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 713,
+              "n": 1,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1381,
+              "n": 2,
+              "status": "ok",
+              "endpoint_ms": 580
+            },
+            "ttfa_ms": {
+              "val": 801,
+              "n": 2,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 2,
+              "ok": 2,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 477,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 2,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 1,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 1,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 2,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 1
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 1,
+                  "n": 1
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 2,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 4,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 2
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 2
+                }
+              }
+            }
+          },
+          "xzme_mqtt": {
+            "availability": {
+              "val": 86.7,
+              "n": 30,
+              "ok": 26,
+              "failed": 4,
+              "status": "ok",
+              "failures": [
+                {
+                  "scene": "正常接话",
+                  "failed": 2,
+                  "total": 3,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                },
+                {
+                  "scene": "背景噪声",
+                  "failed": 2,
+                  "total": 6,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                }
+              ]
+            },
+            "connect_ms": {
+              "val": 291,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 1518,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1404,
+              "n": 1,
+              "status": "ok",
+              "endpoint_ms": 696
+            },
+            "ttfa_ms": {
+              "val": 708,
+              "n": 1,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 538,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 3,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 2,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 4,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 2
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 2
+                }
+              }
+            }
+          },
+          "xzme_ws": {
+            "availability": {
+              "val": 90,
+              "n": 30,
+              "ok": 27,
+              "failed": 3,
+              "status": "ok",
+              "failures": [
+                {
+                  "scene": "背景人声",
+                  "failed": 2,
+                  "total": 6,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                },
+                {
+                  "scene": "背景噪声",
+                  "failed": 1,
+                  "total": 6,
+                  "errors": [
+                    "scenario_failed"
+                  ]
+                }
+              ]
+            },
+            "connect_ms": {
+              "val": 198,
+              "n": 3,
+              "status": "ok"
+            },
+            "text_audio_ms": {
+              "val": 1154,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1529,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 591
+            },
+            "ttfa_ms": {
+              "val": 938,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 549,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 2,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 50,
+              "n": 4,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 2
+                },
+                "inject": {
+                  "val": 100,
+                  "hit": 2,
+                  "n": 2
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 5,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 2
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "all",
+            "text": "小智官方 WS 比灵矽 WS 总体可用率更高（约 30 个百分点）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "connect",
+            "text": "灵矽 WS 和小智官方 WS 连接耗时无显著差异。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "文本回复延迟没有足够的测试数据。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "灵矽 WS 比小智官方 WS 接话更快（约 0.1 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "barge",
+            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "backchannel",
+            "text": "附和误停止没有足够的测试数据。"
+          }
+        ]
+      },
+      "realtime": {
+        "batch_id": "70c927b4-5bc3-5f55-99d5-ff95854ee5d7",
+        "status": "succeeded",
+        "definition_id": "linxd-release-realtime",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/70c927b4-5bc3-5f55-99d5-ff95854ee5d7/report",
+        "models": {
+          "linxd_rtc": "linx-qwen-flash-realtime",
+          "linxd_ws": "linx-qwen-flash-realtime",
+          "qwen_rtc": "qwen3.5-omni-flash-realtime",
+          "qwen_ws": "qwen3.5-omni-flash-realtime",
+          "doubao_ws": "doubao-seeduplex-3.0"
+        },
+        "metrics": {
+          "linxd_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 377,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 332,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1946,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 844
+            },
+            "ttfa_ms": {
+              "val": 1102,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 165,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 243,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 365,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1635,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 737
+            },
+            "ttfa_ms": {
+              "val": 898,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 177,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 400,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 320,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1377,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 921
+            },
+            "ttfa_ms": {
+              "val": 455,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 734,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 33.3,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 221,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 284,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 941,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 560
+            },
+            "ttfa_ms": {
+              "val": 380,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 293,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "doubao_ws": {
+            "availability": {
+              "val": 100,
+              "n": 27,
+              "ok": 27,
+              "failed": 0,
+              "status": "ok",
+              "skipped": 3
+            },
+            "connect_ms": {
+              "val": 196,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": null,
+              "n": 0,
+              "status": "unsupported",
+              "reason": "能力不支持"
+            },
+            "e2e_ms": {
+              "val": 1451,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 834
+            },
+            "ttfa_ms": {
+              "val": 617,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 1046,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽、千问和豆包总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "connect",
+            "text": "灵矽和千问连接耗时无显著差异，千问 WS 比 RTC 连接更快（约 0.2 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "text",
+            "text": "灵矽和千问文本回复延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "千问 RTC 比灵矽 RTC 接话更快（约 0.6 秒），千问 WS 比豆包 WS 接话更快（约 0.5 秒），灵矽 WS 比 RTC 接话更快（约 0.3 秒），千问 WS 比 RTC 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽比千问打断延迟更低（RTC 约 0.6 秒，WS 约 0.1 秒），千问 WS 比 RTC 打断延迟更低（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "千问 RTC 的误停止率不到灵矽 RTC 的一半，豆包 WS 的误停止率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "background_speech",
+            "text": "千问 RTC 的误打断率不到灵矽 RTC 的一半，豆包 WS 的误打断率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "豆包 WS 不支持文本场景，不参与文本时延比较。"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1224 @@
+(function () {
+  'use strict';
+
+  var DATA_URL = 'data/index.json';
+  var PROTOCOL_ORDER = ['xiaozhi', 'realtime'];
+  var OVERVIEW_KPIS = {
+    xiaozhi: ['e2e_ms', 'text_audio_ms', 'barge_confirm_ms', 'pause_takeover'],
+    realtime: ['e2e_ms', 'barge_confirm_ms', 'pause_takeover', 'bg_speech_fi']
+  };
+
+  var dataset = null;
+  var state = {
+    tab: 'xiaozhi',
+    primaryObj: { xiaozhi: '', realtime: '' },
+    showCompetitors: true,
+    filterText: '',
+    pageSize: 8,
+    page: 1,
+    historyRange: 0,
+    ab: { xiaozhi: [null, null], realtime: [null, null] },
+    chartMetric: { xiaozhi: 'e2e_ms', realtime: 'e2e_ms' },
+    hiddenSeries: {}
+  };
+
+  function esc(val) {
+    return String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeHref(url) {
+    if (typeof url !== 'string') return '';
+    var trimmed = url.trim();
+    if (/^https?:\/\//i.test(trimmed) || /^data\/[a-z0-9._-]+\.json$/i.test(trimmed)) {
+      return trimmed;
+    }
+    return '';
+  }
+
+  function getProtocolReleases(proto) {
+    if (!dataset || !Array.isArray(dataset.releases)) return [];
+    return dataset.releases.filter(function (r) { return !!r[proto]; });
+  }
+
+  function getObjectMeta(proto) {
+    var fallback = { primary: [], competitors: [] };
+    if (!dataset || !dataset.objects || !dataset.objects[proto]) return fallback;
+    return dataset.objects[proto];
+  }
+
+  function getMetricDefs(proto) {
+    if (!dataset || !dataset.metric_defs || !Array.isArray(dataset.metric_defs[proto])) return [];
+    return dataset.metric_defs[proto];
+  }
+
+  function compactObjName(name) {
+    return String(name || '').replace(/WebSocket/g, 'WS');
+  }
+
+  function formatCompetitorSummary(competitors) {
+    if (!competitors || !competitors.length) return '—';
+    var groups = [];
+    var byVendor = Object.create(null);
+    competitors.forEach(function (c) {
+      var compact = compactObjName(c.name || c.id).trim();
+      var base = compact.replace(/\s*\([^()]*\)\s*$/, '').trim() || compact;
+      var tokens = base.split(/\s+/);
+      var vendor = tokens[0] || base;
+      var proto = tokens.length > 1 ? tokens.slice(1).join(' ') : '';
+      if (!byVendor[vendor]) {
+        byVendor[vendor] = { vendor: vendor, protos: [] };
+        groups.push(byVendor[vendor]);
+      }
+      if (proto && byVendor[vendor].protos.indexOf(proto) < 0) {
+        byVendor[vendor].protos.push(proto);
+      }
+    });
+    return groups.map(function (g) {
+      if (!g.protos.length) return g.vendor;
+      if (g.protos.length === 1) return g.vendor + ' ' + g.protos[0];
+      return g.vendor + ' (' + g.protos.join(' / ') + ')';
+    }).join(' · ');
+  }
+
+  function formatVal(cellObj, unit) {
+    if (!cellObj || cellObj.val === null || cellObj.val === undefined) {
+      if (cellObj && cellObj.status === 'skipped') return '—';
+      if (cellObj && cellObj.status === 'insufficient') return '证据不足';
+      if (cellObj && cellObj.status === 'no_valid_sample') return '无有效样本';
+      if (cellObj && cellObj.status === 'missing') return '未获得结果';
+      if (cellObj && cellObj.status === 'unsupported') return 'N/A';
+      return '—';
+    }
+    if (unit === 'ms') return Math.round(cellObj.val) + ' ms';
+    var roundedPct = Math.round(cellObj.val * 10) / 10;
+    return (roundedPct % 1 === 0 ? roundedPct.toFixed(0) : roundedPct.toFixed(1)) + '%';
+  }
+
+  var ERROR_RATE_BAD_PCT = 30;
+  var SUCCESS_RATE_BAD_PCT = 80;
+  var FULL_RATE_PCT = 100;
+  var AB_RATE_SEVERE_DIFF_PP = 20;
+  var DEFAULT_MS_THRESH_ABS = 50;
+  var DEFAULT_MS_THRESH_REL = 0.1;
+  var DEFAULT_PCT_THRESH_ABS = 5;
+  var DEFAULT_PCT_THRESH_REL = 0;
+
+  function metricThresholds(mDef) {
+    var isMs = mDef.unit === 'ms';
+    return {
+      abs: typeof mDef.threshold_abs === 'number' ? mDef.threshold_abs : (isMs ? DEFAULT_MS_THRESH_ABS : DEFAULT_PCT_THRESH_ABS),
+      rel: typeof mDef.threshold_rel === 'number' ? mDef.threshold_rel : (isMs ? DEFAULT_MS_THRESH_REL : DEFAULT_PCT_THRESH_REL)
+    };
+  }
+
+  function calcDelta(mDef, cellA, cellB) {
+    if (!cellA || !cellB || cellA.val === null || cellA.val === undefined || cellB.val === null || cellB.val === undefined) {
+      return { verdict: 'na', text: '—' };
+    }
+    var diff = cellB.val - cellA.val;
+    var rounded = mDef.unit === 'ms' ? Math.round(diff) : Math.round(diff * 10) / 10;
+    if (rounded === 0) return { verdict: 'flat', text: '' };
+    var absDiff = Math.abs(rounded);
+    var rel = cellA.val !== 0 ? Math.abs(diff) / Math.abs(cellA.val) : 0;
+    var thresh = metricThresholds(mDef);
+    var significant = mDef.unit === 'ms'
+      ? (absDiff >= thresh.abs && rel >= thresh.rel)
+      : (absDiff >= thresh.abs);
+    var sign = rounded > 0 ? '+' : '';
+    var text = mDef.unit === 'ms'
+      ? sign + rounded + 'ms' + (cellA.val !== 0 ? ' (' + (diff > 0 ? '+' : '') + ((diff / cellA.val) * 100).toFixed(1) + '%)' : '')
+      : sign + rounded + 'pp';
+    if (!significant) return { verdict: 'flat', text: text };
+    var improved = mDef.dir === 'lower' ? diff < 0 : diff > 0;
+    return { verdict: improved ? 'good' : 'bad', text: text };
+  }
+
+  function rateToneLevel(val, dir) {
+    if (dir === 'higher') {
+      if (val < SUCCESS_RATE_BAD_PCT) return 'bad';
+      return val >= FULL_RATE_PCT ? 'good' : 'warn';
+    }
+    if (val >= ERROR_RATE_BAD_PCT) return 'bad';
+    return val === 0 ? 'good' : 'warn';
+  }
+
+  // 延迟类基准有意取当前可见分页与同批竞品（页内局部基准），保证同屏并排比较无跨列倒挂。
+  function computeRowStats(mDef, visible, latest, proto, objId, competitors) {
+    if (mDef.unit !== 'ms') return null;
+    var validCount = 0;
+    var minVal = Infinity;
+    var maxVal = -Infinity;
+    function pushCell(cObj) {
+      if (!cObj || cObj.val === null || cObj.val === undefined) return;
+      validCount++;
+      if (cObj.val < minVal) minVal = cObj.val;
+      if (cObj.val > maxVal) maxVal = cObj.val;
+    }
+    visible.forEach(function (item) {
+      var metrics = item.release[proto] && item.release[proto].metrics;
+      pushCell(metrics && metrics[objId] ? metrics[objId][mDef.id] : null);
+    });
+    if (competitors && competitors.length && latest && latest[proto] && latest[proto].metrics) {
+      competitors.forEach(function (c) {
+        pushCell(latest[proto].metrics[c.id] ? latest[proto].metrics[c.id][mDef.id] : null);
+      });
+    }
+    if (validCount === 0) return null;
+    var span = maxVal - minVal;
+    var spanRel = minVal > 0 ? span / minVal : (span > 0 ? 1 : 0);
+    var thresh = metricThresholds(mDef);
+    var hasSigSpread = validCount >= 2 && span >= thresh.abs && spanRel >= thresh.rel;
+    return { min: minVal, hasSigSpread: hasSigSpread };
+  }
+
+  function cellToneClass(mDef, cellObj, rowStats) {
+    if (!cellObj || cellObj.val === null || cellObj.val === undefined) {
+      return 'cell-tone-muted';
+    }
+    var v = cellObj.val;
+    if (mDef.unit === 'ms') {
+      if (!rowStats || !rowStats.hasSigSpread) return '';
+      var ref = rowStats.min;
+      var diff = v - ref;
+      var absDiff = Math.abs(diff);
+      var rel = ref > 0 ? absDiff / ref : (absDiff > 0 ? 1 : 0);
+      var thresh = metricThresholds(mDef);
+      if (v === ref) return 'cell-tone-good';
+      if (diff > 0) {
+        if (absDiff >= thresh.abs * 2 && rel >= thresh.rel * 2) return 'cell-tone-bad';
+        if (absDiff >= thresh.abs && rel >= thresh.rel) return 'cell-tone-warn';
+      }
+      return '';
+    }
+    return 'cell-tone-' + rateToneLevel(v, mDef.dir);
+  }
+
+  function abToneClass(mDef, cellA, cellB, delta) {
+    if (!cellB || cellB.val === null || cellB.val === undefined) {
+      return 'cell-tone-muted';
+    }
+    if (!delta || delta.verdict === 'flat') return '';
+    if (delta.verdict === 'na') return 'cell-tone-na';
+    if (delta.verdict === 'good') return 'cell-tone-good';
+    var diff = cellB.val - cellA.val;
+    var absDiff = Math.abs(mDef.unit === 'ms' ? Math.round(diff) : Math.round(diff * 10) / 10);
+    if (mDef.unit === 'ms') {
+      var rel = cellA.val !== 0 ? Math.abs(diff) / Math.abs(cellA.val) : 0;
+      var thresh = metricThresholds(mDef);
+      return (absDiff >= thresh.abs * 2 && rel >= thresh.rel * 2) ? 'cell-tone-bad' : 'cell-tone-warn';
+    }
+    return absDiff >= AB_RATE_SEVERE_DIFF_PP ? 'cell-tone-bad' : 'cell-tone-warn';
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.style.display = 'none'; }, 2000);
+  }
+
+  function initDefaultsFromDataset() {
+    var envUrl = safeHref(dataset && dataset.benchmark_base_url);
+    var footerLink = document.getElementById('footerEbenchLink');
+    var footerSep = document.getElementById('footerEbenchSep');
+    if (envUrl) {
+      var benchUrl = envUrl.replace(/\/$/, '') + '/benchmarks';
+      if (footerLink) { footerLink.href = benchUrl; footerLink.hidden = false; }
+      if (footerSep) { footerSep.hidden = false; }
+    }
+
+    PROTOCOL_ORDER.forEach(function (proto) {
+      var meta = getObjectMeta(proto);
+      var allObjs = meta.primary.concat(meta.competitors);
+      if (!state.primaryObj[proto] && allObjs.length > 0) {
+        state.primaryObj[proto] = allObjs[0].id;
+      }
+      state.ab[proto] = [null, null];
+    });
+
+    try {
+      var qs = new URLSearchParams(window.location.search);
+      var qTab = qs.get('tab');
+      var hasExplicitTab = qTab === 'xiaozhi' || qTab === 'realtime' || qTab === 'overview';
+      if (hasExplicitTab) state.tab = qTab;
+      var qVer = qs.get('ver');
+      if (qVer) {
+        var matchedProtos = [];
+        PROTOCOL_ORDER.forEach(function (proto) {
+          var list = getProtocolReleases(proto);
+          var idx = list.findIndex(function (r) { return r.version === qVer; });
+          if (idx >= 0) {
+            matchedProtos.push({ proto: proto, idx: idx, total: list.length });
+            state.ab[proto] = idx > 0 ? [idx - 1, idx] : [idx, list.length > 1 ? 1 : null];
+          }
+        });
+        if (!hasExplicitTab && matchedProtos.length > 0) {
+          var inCurrent = matchedProtos.some(function (m) { return m.proto === state.tab; });
+          if (!inCurrent) state.tab = matchedProtos[0].proto;
+        }
+        var activeMatch = matchedProtos.find(function (m) { return m.proto === state.tab; });
+        if (activeMatch && state.pageSize > 0) {
+          state.page = Math.floor((activeMatch.total - 1 - activeMatch.idx) / state.pageSize) + 1;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function renderEmptyState(title, desc) {
+    return '<div class="empty-panel">' +
+      '<h2>' + esc(title || '暂无已同步的发布批次') + '</h2>' +
+      '<p>' + esc(desc || '在 GitHub Actions 运行基准测试或手动触发 Pages 同步后自动更新。') + '</p>' +
+      '<div class="empty-actions">' +
+        '<a class="btn-primary" href="https://github.com/qbox/linx-benchmark/actions" target="_blank" rel="noopener">GitHub Actions ↗</a>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function syncBrandTitle() {
+    var el = document.getElementById('brandTitle');
+    if (!el) return;
+    var env = String((dataset && dataset.environment) || '').trim().toLowerCase();
+    el.textContent = env && env !== 'production' ? 'linx-benchmark · ' + env : 'linx-benchmark';
+  }
+
+  function renderOverview() {
+    var releases = (dataset && dataset.releases) || [];
+    if (releases.length === 0) return renderEmptyState();
+    var latest = releases[releases.length - 1];
+    var issueHref = safeHref(latest.issue_url);
+
+    var html = '<section class="card">' +
+      '<div class="card-heading">' +
+        '<div><p class="eyebrow">Latest release</p><h2>' + esc(latest.version) + (latest.date ? ' · ' + esc(latest.date) : '') + '</h2></div>' +
+        (issueHref ? '<div class="result-links"><a href="' + esc(issueHref) + '" target="_blank" rel="noopener">xrobotd#' + esc(latest.issue_number) + ' ↗</a></div>' : '') +
+      '</div>' +
+      '<div class="protocol-grid">' +
+        renderOverviewCard('xiaozhi', 'Xiaozhi', latest) +
+        renderOverviewCard('realtime', 'Realtime', latest) +
+      '</div>' +
+    '</section>';
+
+    // 与 .github/scripts/benchmark_pages_sync.py 的 _history_col_header / _proto_summary 保持同一展示口径。
+    function formatHistoryColTitle(protoLabel, primaries) {
+      var parts = (primaries || []).map(function (o) {
+        if (!o || !o.name || o.name === o.id) return '';
+        var compact = compactObjName(o.name).trim();
+        var tokens = compact.split(/\s+/);
+        var label = tokens.length > 1 ? tokens.slice(1).join(' ') : compact;
+        return label.replace(/\s*\(([^()]*)\)\s*$/, ' $1').trim();
+      }).filter(Boolean);
+      if (!parts.length) return protoLabel + ' · 端到端首音';
+      return protoLabel + ' · 端到端首音 (' + parts.join(' / ') + ')';
+    }
+
+    function formatHistoryE2E(batch, primaries) {
+      if (!batch || !primaries.length) return '';
+      var cells = primaries.map(function (o) {
+        return batch.metrics && batch.metrics[o.id] ? batch.metrics[o.id].e2e_ms : null;
+      });
+      if (cells.length === 1) return formatVal(cells[0], 'ms');
+      var allValid = cells.every(function (c) { return c && c.val !== null && c.val !== undefined; });
+      if (allValid) {
+        return cells.map(function (c) { return String(Math.round(c.val)); }).join(' / ') + ' ms';
+      }
+      var formatted = cells.map(function (c) { return formatVal(c, 'ms'); });
+      if (formatted.every(function (t) { return t === '—'; })) return '';
+      return formatted.join(' / ');
+    }
+
+    var xzMeta = getObjectMeta('xiaozhi');
+    var rtMeta = getObjectMeta('realtime');
+    var xzPrimaries = xzMeta.primary.length ? xzMeta.primary : (state.primaryObj.xiaozhi ? [{ id: state.primaryObj.xiaozhi, name: state.primaryObj.xiaozhi }] : []);
+    var rtPrimaries = rtMeta.primary.length ? rtMeta.primary : (state.primaryObj.realtime ? [{ id: state.primaryObj.realtime, name: state.primaryObj.realtime }] : []);
+
+    html += '<section class="card">' +
+      '<div class="card-heading">' +
+        '<div><p class="eyebrow">Archive</p><h2>历史版本</h2></div>' +
+        '<span class="pill pill-neutral">' + releases.length + ' 个版本</span>' +
+      '</div>' +
+      '<div class="matrix-wrap"><table class="history-table">' +
+        '<thead><tr>' +
+          '<th>版本</th><th>日期</th><th>' + esc(formatHistoryColTitle('Xiaozhi', xzMeta.primary)) + '</th><th>' + esc(formatHistoryColTitle('Realtime', rtMeta.primary)) + '</th><th>链接</th>' +
+        '</tr></thead><tbody>';
+
+    for (var i = releases.length - 1; i >= 0; i--) {
+      var r = releases[i];
+      var rIssue = safeHref(r.issue_url);
+      var xzBatch = r.xiaozhi;
+      var rtBatch = r.realtime;
+      var xzHref = xzBatch ? safeHref(xzBatch.report_url) : '';
+      var rtHref = rtBatch ? safeHref(rtBatch.report_url) : '';
+      var xzE2E = formatHistoryE2E(xzBatch, xzPrimaries);
+      var rtE2E = formatHistoryE2E(rtBatch, rtPrimaries);
+
+      html += '<tr>' +
+        '<td><strong class="mono">' + esc(r.version) + '</strong>' + (rIssue ? ' <a href="' + esc(rIssue) + '" target="_blank" rel="noopener">#' + esc(r.issue_number) + '</a>' : '') + '</td>' +
+        '<td class="mono">' + esc(r.date || '—') + '</td>' +
+        '<td class="mono">' + (xzE2E ? esc(xzE2E) : '<span class="delta-flat">—</span>') + '</td>' +
+        '<td class="mono">' + (rtE2E ? esc(rtE2E) : '<span class="delta-flat">—</span>') + '</td>' +
+        '<td>' +
+          '<button type="button" class="tool-btn" style="height:26px;padding:0 8px;margin-right:8px" data-jump-ver="' + esc(r.version) + '">矩阵</button>' +
+          (xzHref ? '<a href="' + esc(xzHref) + '" target="_blank" rel="noopener" style="font-size:12px;margin-right:8px">Xiaozhi ↗</a>' : '') +
+          (rtHref ? '<a href="' + esc(rtHref) + '" target="_blank" rel="noopener" style="font-size:12px">Realtime ↗</a>' : '') +
+        '</td>' +
+      '</tr>';
+    }
+    html += '</tbody></table></div></section>';
+    return html;
+  }
+
+  function renderOverviewCard(proto, title, targetRelease) {
+    var pData = targetRelease && targetRelease[proto] ? targetRelease[proto] : null;
+    if (!pData) {
+      return '<div class="protocol-card"><div class="protocol-card-head"><div class="protocol-name">' + esc(title) + '</div><span class="pill pill-neutral">暂无批次</span></div></div>';
+    }
+    var list = getProtocolReleases(proto);
+    var curIdx = list.indexOf(targetRelease);
+    var prev = curIdx > 0 ? list[curIdx - 1] : null;
+    var meta = getObjectMeta(proto);
+    var objId = state.primaryObj[proto];
+    var objInfo = meta.primary.concat(meta.competitors).find(function (o) { return o.id === objId; }) || { id: objId, name: objId || '—' };
+    var compInfo = meta.competitors[0] || null;
+    var defs = getMetricDefs(proto);
+    var kpiIds = OVERVIEW_KPIS[proto] || [];
+
+    var kpisHtml = kpiIds.map(function (mid) {
+      var mDef = defs.find(function (d) { return d.id === mid; });
+      if (!mDef) return '';
+      var cur = pData.metrics && pData.metrics[objId] ? pData.metrics[objId][mid] : null;
+      var old = prev && prev[proto].metrics && prev[proto].metrics[objId] ? prev[proto].metrics[objId][mid] : null;
+      var comp = compInfo && pData.metrics && pData.metrics[compInfo.id] ? pData.metrics[compInfo.id][mid] : null;
+      var d = prev ? calcDelta(mDef, old, cur) : { verdict: 'flat', text: '—' };
+      var dCls = d.verdict === 'good' ? 'delta-good' : (d.verdict === 'bad' ? 'delta-bad' : 'delta-flat');
+      return '<div class="kpi-box">' +
+        '<div class="kpi-label">' + esc(mDef.short_label || mDef.label) + '</div>' +
+        '<div class="kpi-value">' + esc(formatVal(cur, mDef.unit)) + '</div>' +
+        '<div class="kpi-sub"><span class="' + dCls + '">' + esc(d.text || '—') + '</span></div>' +
+        (compInfo ? '<div class="kpi-sub">' + esc(compInfo.name.split(' ')[0]) + ' ' + esc(formatVal(comp, mDef.unit)) + '</div>' : '') +
+      '</div>';
+    }).join('');
+
+    var reportHref = safeHref(pData.report_url);
+    return '<div class="protocol-card">' +
+      '<div class="protocol-card-head">' +
+        '<div class="protocol-name">' + esc(title) + '</div>' +
+        '<span class="pill pill-neutral">' + esc(compactObjName(objInfo.name)) + '</span>' +
+      '</div>' +
+      '<div class="kpi-strip">' + kpisHtml + '</div>' +
+      '<div class="protocol-card-foot">' +
+        '<code class="mono">' + esc(pData.batch_id) + '</code>' +
+        '<div class="result-links">' +
+          (reportHref ? '<a href="' + esc(reportHref) + '" target="_blank" rel="noopener">报告 ↗</a>' : '') +
+          '<button type="button" class="tool-btn" style="height:26px;padding:0 9px" data-jump="' + esc(proto) + '">矩阵 →</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderEvolution(proto) {
+    var releases = getProtocolReleases(proto);
+    if (releases.length === 0) {
+      return renderEmptyState('暂无 ' + (proto === 'xiaozhi' ? 'Xiaozhi' : 'Realtime') + ' 发布批次');
+    }
+
+    var meta = getObjectMeta(proto);
+    var primaryList = meta.primary.length ? meta.primary : meta.competitors;
+    var objId = state.primaryObj[proto];
+    var objInfo = primaryList.find(function (o) { return o.id === objId; }) || primaryList[0] || { id: '', name: '—', color: '#2457D6' };
+    objId = objInfo.id;
+    state.primaryObj[proto] = objId;
+
+    var defs = getMetricDefs(proto);
+    var latest = releases[releases.length - 1];
+    var ab = state.ab[proto];
+    var idxA = ab[0], idxB = ab[1];
+
+    var q = state.filterText.trim().toLowerCase();
+    var filtered = [];
+    releases.forEach(function (r, origIdx) {
+      if (!q || r.version.toLowerCase().indexOf(q) >= 0 || ('#' + r.issue_number).indexOf(q) >= 0 || (r.date || '').indexOf(q) >= 0) {
+        filtered.push({ release: r, origIdx: origIdx });
+      }
+    });
+    var effectiveSize = state.pageSize > 0 ? state.pageSize : Math.max(1, filtered.length);
+    var totalPages = Math.max(1, Math.ceil(filtered.length / effectiveSize));
+    if (state.page > totalPages) state.page = totalPages;
+    var start = Math.max(0, filtered.length - state.page * effectiveSize);
+    var end = filtered.length - (state.page - 1) * effectiveSize;
+    var visible = filtered.slice(start, end);
+
+    var objSwitchHtml = primaryList.length > 1
+      ? '<div class="seg-inline">' + primaryList.map(function (o) {
+          return '<button type="button" class="' + (o.id === objId ? 'active' : '') + '" data-obj="' + esc(proto + ':' + o.id) + '">' + esc(compactObjName(o.name)) + '</button>';
+        }).join('') + '</div>'
+      : '<span class="env-val">' + esc(compactObjName(objInfo.name)) + '</span>';
+
+    var compNames = formatCompetitorSummary(meta.competitors);
+    var latestIssueHref = safeHref(latest.issue_url);
+
+    var html = '<section class="environment-bar" aria-label="当前摘要">' +
+      '<div><span class="env-label">最新版本</span><span class="env-val"><span class="mono">' + esc(latest.version) + '</span>' + (latest.date ? ' · ' + esc(latest.date) : '') + (latestIssueHref ? ' · <a href="' + esc(latestIssueHref) + '" target="_blank" rel="noopener">#' + esc(latest.issue_number) + ' ↗</a>' : '') + '</span></div>' +
+      '<div><span class="env-label">测试对象</span><div class="env-val-row">' + objSwitchHtml + '</div></div>' +
+      '<div><span class="env-label">同批竞品</span><span class="env-val" title="' + esc(compNames) + '">' + esc(compNames) + '</span></div>' +
+    '</section>';
+
+    var pageBtns = '<button type="button" data-page="' + (state.page + 1) + '"' + (state.page >= totalPages ? ' disabled' : '') + '>←</button>';
+    for (var p = totalPages; p >= 1; p--) {
+      pageBtns += '<button type="button" class="' + (p === state.page ? 'active' : '') + '" data-page="' + p + '">' + p + '</button>';
+    }
+    pageBtns += '<button type="button" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>→</button>';
+
+    html += '<section class="commit-toolbar" aria-label="版本导航">' +
+      '<div class="toolbar-left">' +
+        '<label class="field-group"><span class="ctrl-label">搜索版本</span><input id="verFilter" type="search" placeholder="版本或 #编号" value="' + esc(state.filterText) + '"></label>' +
+        '<label class="field-group"><span class="ctrl-label">显示列数</span><select id="pageSizeSelect">' +
+          '<option value="8"' + (state.pageSize === 8 ? ' selected' : '') + '>8 个版本</option>' +
+          '<option value="12"' + (state.pageSize === 12 ? ' selected' : '') + '>12 个版本</option>' +
+          '<option value="0"' + (state.pageSize === 0 ? ' selected' : '') + '>全部</option>' +
+        '</select></label>' +
+        (meta.competitors.length ? '<button type="button" class="tool-btn ' + (state.showCompetitors ? 'active' : '') + '" id="toggleCompBtn">同批竞品</button>' : '') +
+      '</div>' +
+      '<div class="toolbar-right">' +
+        '<span class="commit-count">' + visible.length + ' / ' + filtered.length + ' 个版本</span>' +
+        '<div class="pagination">' + pageBtns + '</div>' +
+      '</div>' +
+    '</section>';
+
+    var showComp = state.showCompetitors && meta.competitors.length > 0;
+    var activeDefs = filterActiveMetricDefs(defs, visible, latest, proto, objId, meta, showComp);
+
+    html += renderABSummaryBar(proto, releases, objId, activeDefs, idxA, idxB);
+
+    html += '<section class="card">' +
+      '<div class="card-heading">' +
+        '<div><p class="eyebrow">Table 1</p><h2>关键指标</h2></div>' +
+        '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
+      '</div>' +
+      renderMatrixTable(proto, releases, visible, objId, meta, activeDefs, idxA, idxB) +
+    '</section>';
+
+    html += renderTrendSection(proto, releases, objInfo, meta, defs);
+    return html;
+  }
+
+  function renderABSummaryBar(proto, releases, objId, activeDefs, idxA, idxB) {
+    if (releases.length < 2) return '';
+    if (idxA === null && idxB === null) {
+      return '<div class="comparison-strip idle">' +
+        '<span>点击任意两列版本表头进行 A / B 对比</span>' +
+        '<button type="button" class="tool-btn" data-ab-action="latest:' + esc(proto) + '">对比最近两版</button>' +
+      '</div>';
+    }
+    if (idxA !== null && idxB === null) {
+      return '<div class="comparison-strip">' +
+        '<div class="ab-slots"><span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(releases[idxA].version) + '</strong> <span style="color:var(--muted)">再点一列设为 B</span></div>' +
+        '<button type="button" class="tool-btn" data-ab-action="clear:' + esc(proto) + '">清除</button>' +
+      '</div>';
+    }
+    var rA = releases[idxA], rB = releases[idxB];
+    var good = 0, bad = 0, flat = 0, na = 0;
+    activeDefs.forEach(function (m) {
+      var mA = rA[proto].metrics && rA[proto].metrics[objId] ? rA[proto].metrics[objId][m.id] : null;
+      var mB = rB[proto].metrics && rB[proto].metrics[objId] ? rB[proto].metrics[objId][m.id] : null;
+      var res = calcDelta(m, mA, mB);
+      if (res.verdict === 'good') good++;
+      else if (res.verdict === 'bad') bad++;
+      else if (res.verdict === 'flat') flat++;
+      else na++;
+    });
+    return '<div class="comparison-strip">' +
+      '<div class="ab-slots">' +
+        '<span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(rA.version) + '</strong>' +
+        '<span>→</span>' +
+        '<span class="ab-tag ab-tag-b">B</span> <strong class="mono">' + esc(rB.version) + '</strong>' +
+      '</div>' +
+      '<div class="ab-stats">' +
+        '<span class="pill ' + (good > 0 ? 'pill-green' : 'pill-neutral') + '">改善 ' + good + '</span>' +
+        '<span class="pill pill-neutral">持平 ' + flat + '</span>' +
+        '<span class="pill ' + (bad > 0 ? 'pill-red' : 'pill-neutral') + '">退化 ' + bad + '</span>' +
+        (na > 0 ? '<span class="pill pill-neutral">其他 ' + na + '</span>' : '') +
+        '<button type="button" class="tool-btn" data-ab-action="clear:' + esc(proto) + '">清除</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function isNonSkippedCell(cellObj) {
+    if (!cellObj) return false;
+    if (cellObj.val !== null && cellObj.val !== undefined) return true;
+    return !!cellObj.status && cellObj.status !== 'skipped';
+  }
+
+  function filterActiveMetricDefs(defs, releases, latest, proto, objId, meta, includeComp) {
+    var active = defs.filter(function (m) {
+      for (var i = 0; i < releases.length; i++) {
+        var r = releases[i].release || releases[i];
+        var cObj = r[proto].metrics && r[proto].metrics[objId] ? r[proto].metrics[objId][m.id] : null;
+        if (isNonSkippedCell(cObj)) return true;
+      }
+      if (includeComp && latest && latest[proto] && latest[proto].metrics) {
+        for (var j = 0; j < meta.competitors.length; j++) {
+          var cid = meta.competitors[j].id;
+          var compObj = latest[proto].metrics[cid] ? latest[proto].metrics[cid][m.id] : null;
+          if (isNonSkippedCell(compObj)) return true;
+        }
+      }
+      return false;
+    });
+    return active.length > 0 ? active : defs;
+  }
+
+  function renderMatrixTable(proto, releases, visible, objId, meta, activeDefs, idxA, idxB) {
+    if (visible.length === 0) {
+      return '<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px">无匹配版本</div>';
+    }
+    var latest = releases[releases.length - 1];
+    var showComp = state.showCompetitors && meta.competitors.length > 0;
+    var hasAB = idxA !== null && idxB !== null;
+    var abFocus = hasAB &&
+      visible.some(function (item) { return item.origIdx === idxA; }) &&
+      visible.some(function (item) { return item.origIdx === idxB; });
+    var html = '<div class="matrix-wrap"><table class="comparison-table"><thead><tr>' +
+      '<th class="matrix-scene-cell">场景</th>' +
+      '<th class="matrix-metric-cell">指标</th>';
+
+    visible.forEach(function (item) {
+      var r = item.release, idx = item.origIdx;
+      var cls = [];
+      if (idx === idxA) cls.push('selected-a');
+      if (idx === idxB) cls.push('selected-b');
+      if (abFocus && idx !== idxA && idx !== idxB) cls.push('col-dim');
+      var abMark = idx === idxA ? '<span class="ab-tag ab-tag-a">A</span>' : (idx === idxB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
+      var issueHref = safeHref(r.issue_url);
+      var reportHref = safeHref(r[proto].report_url);
+      var linkParts = [];
+      if (issueHref) linkParts.push('<a href="' + esc(issueHref) + '" target="_blank" rel="noopener">#' + esc(r.issue_number) + '</a>');
+      if (reportHref) linkParts.push('<a href="' + esc(reportHref) + '" target="_blank" rel="noopener">报告 ↗</a>');
+
+      html += '<th class="' + cls.join(' ') + '">' +
+        '<button type="button" class="col-release-btn" data-pick-ver="' + esc(proto + ':' + idx) + '" title="点击设为 A / B 对比">' +
+          '<span class="col-ver">' + abMark + esc(r.version) + '</span>' +
+          '<span class="col-date">' + esc(r.date || '—') + '</span>' +
+        '</button>' +
+        (linkParts.length ? '<div class="col-links">' + linkParts.join('<span>·</span>') + '</div>' : '') +
+      '</th>';
+    });
+
+    if (showComp) {
+      meta.competitors.forEach(function (c, cIdx) {
+        var compHdrCls = [];
+        if (cIdx === 0) compHdrCls.push('col-competitor');
+        if (abFocus) compHdrCls.push('col-dim');
+        html += '<th class="' + compHdrCls.join(' ') + '"' + (abFocus ? '' : ' style="background:#F7FAFE"') + '>' +
+          '<div class="col-ver" style="font-family:var(--font-sans);font-size:12px">' + esc(compactObjName(c.name)) + '</div>' +
+          '<div class="col-date">' + esc(latest.version) + ' 同批</div>' +
+        '</th>';
+      });
+    }
+    html += '</tr></thead><tbody>';
+
+    activeDefs.forEach(function (m, mIdx) {
+      var isSceneStart = mIdx === 0 || activeDefs[mIdx - 1].scene !== m.scene;
+      var isSub = !isSceneStart && m.role === 'secondary';
+      var hasSub = mIdx + 1 < activeDefs.length && activeDefs[mIdx + 1].scene === m.scene;
+      var rowClasses = [];
+      if (isSceneStart) rowClasses.push('scene-start');
+      if (hasSub) rowClasses.push('metric-row-has-sub');
+      if (isSub) rowClasses.push('metric-row-sub');
+
+      var sceneCellHtml = '';
+      if (isSceneStart) {
+        var span = 1;
+        while (mIdx + span < activeDefs.length && activeDefs[mIdx + span].scene === m.scene) {
+          span++;
+        }
+        var sceneCls = 'matrix-scene-cell' + (mIdx + span === activeDefs.length ? ' scene-last' : '');
+        sceneCellHtml = '<th class="' + sceneCls + '"' + (span > 1 ? ' rowspan="' + span + '"' : '') + '>' + esc(m.scene) + '</th>';
+      }
+
+      var metricCellHtml = '<th class="matrix-metric-cell"><div class="metric-title"><span>' + esc(m.label) + '</span><span class="metric-dir">' + (m.dir === 'lower' ? '↓' : '↑') + '</span></div></th>';
+
+      html += '<tr class="' + rowClasses.join(' ') + '">' + sceneCellHtml + metricCellHtml;
+
+      var rowStats = abFocus ? null : computeRowStats(m, visible, latest, proto, objId, showComp ? meta.competitors : []);
+
+      visible.forEach(function (item) {
+        var r = item.release, idx = item.origIdx;
+        var cObj = r[proto].metrics && r[proto].metrics[objId] ? r[proto].metrics[objId][m.id] : null;
+        var subText = '';
+        var tone = '';
+        if (abFocus) {
+          if (idx === idxA) {
+            if (!cObj || cObj.val === null || cObj.val === undefined) {
+              tone = 'cell-tone-muted';
+            }
+          } else if (idx === idxB) {
+            var prevCell = releases[idxA][proto].metrics && releases[idxA][proto].metrics[objId] ? releases[idxA][proto].metrics[objId][m.id] : null;
+            var d = calcDelta(m, prevCell, cObj);
+            tone = abToneClass(m, prevCell, cObj, d);
+            subText = (cObj && cObj.val !== null && cObj.val !== undefined && d.text) ? d.text : '';
+          }
+        } else {
+          tone = cellToneClass(m, cObj, rowStats);
+        }
+        var cls = ['data-cell'];
+        if (abFocus && idx !== idxA && idx !== idxB) {
+          cls.push('col-dim');
+        } else if (tone) {
+          cls.push(tone);
+        }
+        if (idx === idxA) cls.push('selected-a');
+        if (idx === idxB) cls.push('selected-b');
+        html += '<td class="' + cls.join(' ') + '" data-cell="' + esc(proto + ':' + idx + ':' + objId + ':' + m.id) + '">' +
+          '<div class="cell-val">' + esc(formatVal(cObj, m.unit)) + '</div>' +
+          (subText ? '<div class="cell-sub">' + esc(subText) + '</div>' : '') +
+        '</td>';
+      });
+
+      if (showComp) {
+        var linxdLatest = latest[proto].metrics && latest[proto].metrics[objId] ? latest[proto].metrics[objId][m.id] : null;
+        meta.competitors.forEach(function (c, cIdx) {
+          var compObj = latest[proto].metrics && latest[proto].metrics[c.id] ? latest[proto].metrics[c.id][m.id] : null;
+          var cls = ['data-cell'];
+          var gapText = '';
+          if (abFocus) {
+            cls.push('col-dim');
+          } else {
+            var compTone = cellToneClass(m, compObj, rowStats);
+            if (compTone) cls.push(compTone);
+            else cls.push('col-competitor-neutral');
+            if (linxdLatest && linxdLatest.val !== null && linxdLatest.val !== undefined && compObj && compObj.val !== null && compObj.val !== undefined) {
+              var gap = calcDelta(m, linxdLatest, compObj);
+              gapText = gap.text ? gap.text + ' vs 灵矽' : '';
+            }
+          }
+          if (cIdx === 0) cls.push('col-competitor');
+          html += '<td class="' + cls.join(' ') + '" data-cell="' + esc(proto + ':' + (releases.length - 1) + ':' + c.id + ':' + m.id) + '">' +
+            '<div class="cell-val">' + esc(formatVal(compObj, m.unit)) + '</div>' +
+            (gapText ? '<div class="cell-sub">' + esc(gapText) + '</div>' : '') +
+          '</td>';
+        });
+      }
+      html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  function renderTrendSection(proto, releases, objInfo, meta, defs) {
+    var sliceReleases = state.historyRange > 0 ? releases.slice(-state.historyRange) : releases;
+    var activeDefs = filterActiveMetricDefs(defs, sliceReleases, releases[releases.length - 1], proto, objInfo.id, meta, true);
+    var metricId = state.chartMetric[proto];
+    var mDef = activeDefs.find(function (d) { return d.id === metricId; }) || activeDefs[0];
+    if (!mDef) return '';
+    if (mDef.id !== metricId) state.chartMetric[proto] = mDef.id;
+
+    var seriesList = [
+      { id: objInfo.id, name: compactObjName(objInfo.name), color: objInfo.color || '#2457D6', dashed: false }
+    ].concat(meta.competitors.map(function (c) {
+      return { id: c.id, name: compactObjName(c.name), color: c.color || '#075B46', dashed: true };
+    }));
+
+    var metricOptions = activeDefs.map(function (d) {
+      var label = d.scene + ' · ' + d.label;
+      return '<option value="' + esc(d.id) + '"' + (d.id === mDef.id ? ' selected' : '') + '>' + esc(label) + '</option>';
+    }).join('');
+
+    var chipsHtml = seriesList.map(function (s) {
+      var key = proto + ':' + s.id;
+      var muted = !!state.hiddenSeries[key];
+      return '<button type="button" class="choice-chip ' + (muted ? 'muted' : '') + '" data-toggle-series="' + esc(key) + '">' +
+        '<span class="chip-line ' + (s.dashed ? 'dashed' : '') + '" style="' + (s.dashed ? 'color:' + esc(s.color) : 'background:' + esc(s.color)) + '"></span>' +
+        '<span>' + esc(s.name) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var unitHint = mDef.unit === 'ms' ? '延迟（ms · 越低越好）' : (mDef.dir === 'higher' ? '比率（% · 越高越好）' : '比率（% · 越低越好）');
+
+    return '<section class="card">' +
+      '<div class="card-heading">' +
+        '<div><p class="eyebrow">Aligned trend view</p><h2>' + esc(mDef.short_label || (mDef.scene + ' · ' + mDef.label)) + '<span class="trend-unit-hint">' + esc(unitHint) + '</span></h2></div>' +
+        '<label class="field-group"><span class="ctrl-label">历史范围</span><select id="historyRangeSelect">' +
+          '<option value="0"' + (state.historyRange === 0 ? ' selected' : '') + '>全部版本</option>' +
+          '<option value="10"' + (state.historyRange === 10 ? ' selected' : '') + '>最近 10 版</option>' +
+          '<option value="20"' + (state.historyRange === 20 ? ' selected' : '') + '>最近 20 版</option>' +
+        '</select></label>' +
+      '</div>' +
+      '<div class="history-controls">' +
+        '<label class="field-group"><span class="ctrl-label">指标</span><select id="chartMetricSelect" style="min-width:210px">' + metricOptions + '</select></label>' +
+        '<div class="field-group"><span class="ctrl-label">测试对象</span><div class="choice-row">' + chipsHtml + '</div></div>' +
+      '</div>' +
+      '<div class="svg-chart-wrap" id="chartWrap">' +
+        '<div class="trend-frame">' +
+          buildTrendSVG(proto, sliceReleases, mDef, seriesList) +
+        '</div>' +
+        '<div class="chart-tooltip" id="chartTooltip"></div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function buildTrendSVG(proto, releases, mDef, seriesList) {
+    var W = 1360, H = 260;
+    var padL = 62, padR = 36, padT = 22, padB = 40;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+
+    var vals = [];
+    seriesList.forEach(function (s) {
+      if (state.hiddenSeries[proto + ':' + s.id]) return;
+      releases.forEach(function (r) {
+        var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+        if (c && c.val !== null && c.val !== undefined) vals.push(c.val);
+      });
+    });
+
+    var minV = mDef.unit === '%' ? 0 : (vals.length ? Math.min.apply(null, vals) : 0);
+    var maxV = mDef.unit === '%'
+      ? (mDef.dir === 'higher' ? 100 : Math.max(35, vals.length ? Math.max.apply(null, vals) + 5 : 35))
+      : (vals.length ? Math.max.apply(null, vals) : 1000);
+    if (mDef.unit === 'ms') {
+      minV = Math.max(0, Math.floor((minV - 80) / 50) * 50);
+      maxV = Math.ceil((maxV + 80) / 50) * 50;
+    }
+    if (maxV <= minV) maxV = minV + 100;
+
+    function xPos(i) { return releases.length <= 1 ? padL + plotW / 2 : padL + (i / (releases.length - 1)) * plotW; }
+    function yPos(v) { return padT + plotH - ((v - minV) / (maxV - minV)) * plotH; }
+
+    var parts = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="版本趋势">'];
+
+    for (var g = 0; g <= 4; g++) {
+      var gv = minV + (maxV - minV) * (g / 4);
+      var gy = yPos(gv);
+      var label = mDef.unit === 'ms' ? Math.round(gv) + 'ms' : Math.round(gv) + '%';
+      parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#DCE4EF" stroke-width="1"/>');
+      parts.push('<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#64748B" font-size="11" font-family="ui-monospace, Menlo, monospace">' + esc(label) + '</text>');
+    }
+
+    var labelStep = Math.max(1, Math.ceil(releases.length / 10));
+    releases.forEach(function (r, idx) {
+      var x = xPos(idx);
+      if (idx % labelStep === 0 || idx === releases.length - 1) {
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 18) + '" text-anchor="middle" fill="#10233F" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">' + esc(r.version) + '</text>');
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" fill="#64748B" font-size="11" font-family="ui-monospace, Menlo, monospace">' + esc((r.date || '').slice(5)) + '</text>');
+      }
+    });
+
+    seriesList.forEach(function (s) {
+      if (state.hiddenSeries[proto + ':' + s.id]) return;
+      var seg = [];
+      releases.forEach(function (r, idx) {
+        var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+        if (c && c.val !== null && c.val !== undefined) {
+          seg.push({ x: xPos(idx), y: yPos(c.val) });
+        } else if (seg.length) {
+          parts.push(renderPolyline(seg, s));
+          seg = [];
+        }
+      });
+      if (seg.length) parts.push(renderPolyline(seg, s));
+
+      releases.forEach(function (r, idx) {
+        var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+        if (!c || c.val === null || c.val === undefined) return;
+        parts.push('<circle cx="' + xPos(idx).toFixed(1) + '" cy="' + yPos(c.val).toFixed(1) + '" r="' + (s.dashed ? 4 : 5) + '" fill="#FFFFFF" stroke="' + esc(s.color) + '" stroke-width="' + (s.dashed ? 2 : 2.5) + '"/>');
+      });
+    });
+
+    releases.forEach(function (r, idx) {
+      var x = xPos(idx);
+      var hitW = Math.max(24, plotW / Math.max(releases.length, 1));
+      parts.push('<rect x="' + (x - hitW / 2).toFixed(1) + '" y="' + padT + '" width="' + hitW.toFixed(1) + '" height="' + plotH + '" fill="transparent" data-hover-idx="' + idx + '" style="cursor:crosshair"/>');
+    });
+
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  function renderPolyline(seg, s) {
+    var pts = seg.map(function (p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+    return '<polyline fill="none" stroke="' + esc(s.color) + '" stroke-width="' + (s.dashed ? 2 : 2.5) + '"' + (s.dashed ? ' stroke-dasharray="6 4"' : '') + ' points="' + pts + '"/>';
+  }
+
+  function rateDialogTone(val, dir) {
+    if (typeof val !== 'number') return '';
+    return 'dlg-' + rateToneLevel(val, dir);
+  }
+
+  function buildDetailExtras(metricId, objMetrics, cObj) {
+    var rows = [];
+    if (!objMetrics) return rows;
+
+    if (metricId === 'availability' && cObj && Array.isArray(cObj.failures) && cObj.failures.length) {
+      cObj.failures.forEach(function (f) {
+        if (!f || !f.scene) return;
+        var detail = f.scene + ' 失败 ' + f.failed + '/' + f.total;
+        if (Array.isArray(f.errors) && f.errors.length) {
+          detail += '（' + f.errors.join(', ') + '）';
+        }
+        rows.push({ k: rows.length === 0 ? '失败探测' : '', v: detail, cls: 'dlg-bad' });
+      });
+    } else if (metricId === 'e2e_ms' || metricId === 'ttfa_ms' || metricId === 'turn_response') {
+      var e2eCell = objMetrics.e2e_ms;
+      var ttfaCell = objMetrics.ttfa_ms;
+      var trCell = objMetrics.turn_response;
+      var ep = e2eCell && typeof e2eCell.endpoint_ms === 'number' ? e2eCell.endpoint_ms : null;
+      if (ep !== null) rows.push({ k: '判停延迟', v: Math.round(ep) + ' ms', cls: '' });
+      if (metricId !== 'e2e_ms' && e2eCell && e2eCell.val !== null && e2eCell.val !== undefined) {
+        rows.push({ k: '端到端首音', v: formatVal(e2eCell, 'ms'), cls: '' });
+      }
+      if (metricId !== 'ttfa_ms' && ttfaCell && ttfaCell.val !== null && ttfaCell.val !== undefined) {
+        rows.push({ k: 'TTFA', v: formatVal(ttfaCell, 'ms'), cls: '' });
+      }
+      if (metricId !== 'turn_response' && trCell && trCell.val !== null && trCell.val !== undefined) {
+        var trVal = formatVal(trCell, '%');
+        if (typeof trCell.ok === 'number' && trCell.n > 0) trVal += ' (' + trCell.ok + '/' + trCell.n + ')';
+        rows.push({ k: '接话率', v: trVal, cls: rateDialogTone(trCell.val, 'higher') });
+      }
+    } else if (metricId === 'barge_confirm_ms' || metricId === 'barge_success') {
+      var bcCell = objMetrics.barge_confirm_ms;
+      var bsCell = objMetrics.barge_success;
+      if (metricId !== 'barge_confirm_ms' && bcCell && bcCell.val !== null && bcCell.val !== undefined) {
+        rows.push({ k: '打断延迟', v: formatVal(bcCell, 'ms'), cls: '' });
+      }
+      if (metricId !== 'barge_success' && bsCell && bsCell.val !== null && bsCell.val !== undefined) {
+        var bsVal = formatVal(bsCell, '%');
+        if (typeof bsCell.ok === 'number' && bsCell.n > 0) bsVal += ' (' + bsCell.ok + '/' + bsCell.n + ')';
+        rows.push({ k: '打断成功率', v: bsVal, cls: rateDialogTone(bsCell.val, 'higher') });
+      }
+      var fu = bcCell && bcCell.followup;
+      if (fu && typeof fu.val === 'number' && fu.n > 0) {
+        var fuVal = formatVal({ val: fu.val }, '%');
+        if (typeof fu.ok === 'number') fuVal += ' (' + fu.ok + '/' + fu.n + ')';
+        rows.push({ k: '新话轮接话率', v: fuVal, cls: rateDialogTone(fu.val, 'higher') });
+      }
+    } else if ((metricId === 'bg_speech_fr' || metricId === 'bg_noise_fr') && cObj && cObj.stages) {
+      var mix = cObj.stages.mix;
+      var inj = cObj.stages.inject;
+      if (mix && typeof mix.val === 'number' && mix.n > 0) {
+        rows.push({
+          k: '用户说话阶段',
+          v: formatVal({ val: mix.val }, '%') + ' (' + mix.hit + '/' + mix.n + ')',
+          cls: rateDialogTone(mix.val, 'lower')
+        });
+      }
+      if (inj && typeof inj.val === 'number' && inj.n > 0) {
+        rows.push({
+          k: '模型播报阶段',
+          v: formatVal({ val: inj.val }, '%') + ' (' + inj.hit + '/' + inj.n + ')',
+          cls: rateDialogTone(inj.val, 'lower')
+        });
+      }
+    }
+    return rows;
+  }
+
+  function openCellDetail(proto, relIdx, objId, metricId) {
+    var releases = getProtocolReleases(proto);
+    var r = releases[relIdx];
+    if (!r) return;
+    var mDef = getMetricDefs(proto).find(function (d) { return d.id === metricId; });
+    if (!mDef) return;
+    var meta = getObjectMeta(proto);
+    var allObjs = meta.primary.concat(meta.competitors);
+    var objInfo = allObjs.find(function (o) { return o.id === objId; }) || { name: objId, model: '' };
+    var pData = r[proto];
+    var objMetrics = pData.metrics ? pData.metrics[objId] : null;
+    var cObj = objMetrics ? objMetrics[metricId] : null;
+    var issueHref = safeHref(r.issue_url);
+    var reportHref = safeHref(pData.report_url);
+
+    var titleEl = document.getElementById('dlgTitle');
+    var bodyEl = document.getElementById('dlgBody');
+    var footEl = document.getElementById('dlgFoot');
+    var linkEl = document.getElementById('dlgEbenchLink');
+    if (titleEl) titleEl.textContent = r.version + ' · ' + mDef.scene + ' · ' + mDef.label;
+
+    var modelName = (pData.models && pData.models[objId]) || objInfo.model || '';
+    var sampleText = 'n=' + (cObj ? cObj.n : 0);
+    if (metricId === 'availability' && cObj) {
+      var sampleParts = [];
+      if (typeof cObj.ok === 'number' && cObj.failed > 0) {
+        sampleParts.push('成功 ' + cObj.ok + ' / 失败 ' + cObj.failed);
+      }
+      if (typeof cObj.data_quality === 'number' && cObj.data_quality > 0) {
+        sampleParts.push('无效 ' + cObj.data_quality);
+      }
+      if (typeof cObj.skipped === 'number' && cObj.skipped > 0) {
+        sampleParts.push('跳过 ' + cObj.skipped);
+      }
+      if (sampleParts.length) {
+        sampleText += '（' + sampleParts.join(' · ') + '）';
+      }
+    }
+
+    var extraRows = buildDetailExtras(metricId, objMetrics, cObj);
+    var extraHtml = '';
+    if (extraRows.length) {
+      extraHtml = '<div class="dlg-sep"></div>' + extraRows.map(function (row) {
+        return '<div class="dlg-k">' + esc(row.k) + '</div><div class="dlg-v' + (row.cls ? ' ' + row.cls : '') + '">' + esc(row.v) + '</div>';
+      }).join('');
+    }
+
+    var bodyHtml = '<div class="dlg-kv">' +
+      '<div class="dlg-k">对象</div><div class="dlg-v">' + esc(compactObjName(objInfo.name)) + '</div>' +
+      (modelName ? '<div class="dlg-k">模型</div><div class="dlg-v">' + esc(modelName) + '</div>' : '') +
+      '<div class="dlg-k">结果</div><div class="dlg-v">' + esc(formatVal(cObj, mDef.unit)) + '</div>' +
+      '<div class="dlg-k">样本</div><div class="dlg-v">' + esc(sampleText) + '</div>' +
+      '<div class="dlg-k">批次</div><div class="dlg-v">' + esc(pData.batch_id) + '</div>' +
+      (issueHref ? '<div class="dlg-k">发布单</div><div class="dlg-v"><a href="' + esc(issueHref) + '" target="_blank" rel="noopener">xrobotd#' + esc(r.issue_number) + ' ↗</a></div>' : '') +
+      (cObj && cObj.reason ? '<div class="dlg-k">说明</div><div class="dlg-v dlg-warn">' + esc(cObj.reason) + '</div>' : '') +
+      extraHtml +
+    '</div>';
+    if (bodyEl) bodyEl.innerHTML = bodyHtml;
+    if (linkEl) {
+      linkEl.href = reportHref || '#';
+    }
+    if (footEl) {
+      footEl.hidden = !reportHref;
+    }
+    var dlg = document.getElementById('cellDialog');
+    if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+  }
+
+  function render() {
+    var app = document.getElementById('app');
+    if (!app) return;
+
+    document.querySelectorAll('.nav-tab').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === state.tab);
+    });
+
+    if (!dataset) {
+      app.innerHTML = renderEmptyState('正在加载基准测试数据…', '读取 data/index.json');
+      return;
+    }
+
+    syncBrandTitle();
+    if (state.tab === 'overview') app.innerHTML = renderOverview();
+    else app.innerHTML = renderEvolution(state.tab);
+
+    bindDynamicEvents();
+  }
+
+  function bindDynamicEvents() {
+    var app = document.getElementById('app');
+    if (!app) return;
+
+    app.querySelectorAll('[data-jump]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.tab = btn.getAttribute('data-jump');
+        render();
+      });
+    });
+    app.querySelectorAll('[data-jump-ver]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var ver = btn.getAttribute('data-jump-ver');
+        var targetProto = 'xiaozhi';
+        var list = getProtocolReleases(targetProto);
+        var idx = list.findIndex(function (r) { return r.version === ver; });
+        if (idx < 0) {
+          targetProto = 'realtime';
+          list = getProtocolReleases(targetProto);
+          idx = list.findIndex(function (r) { return r.version === ver; });
+        }
+        state.tab = targetProto;
+        state.filterText = '';
+        if (idx >= 0) {
+          state.ab[targetProto] = idx > 0 ? [idx - 1, idx] : [0, list.length > 1 ? 1 : null];
+          state.page = state.pageSize > 0 ? Math.floor((list.length - 1 - idx) / state.pageSize) + 1 : 1;
+        }
+        render();
+      });
+    });
+    app.querySelectorAll('[data-obj]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-obj').split(':');
+        state.primaryObj[parts[0]] = parts[1];
+        render();
+      });
+    });
+
+    var verFilter = document.getElementById('verFilter');
+    if (verFilter) {
+      var isComposing = false;
+      var applyFilter = function () {
+        if (verFilter.value === state.filterText) return;
+        state.filterText = verFilter.value;
+        state.page = 1;
+        render();
+        var nextInput = document.getElementById('verFilter');
+        if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length); }
+      };
+      verFilter.addEventListener('compositionstart', function () { isComposing = true; });
+      verFilter.addEventListener('compositionend', function () {
+        isComposing = false;
+        applyFilter();
+      });
+      verFilter.addEventListener('input', function (ev) {
+        if (isComposing || ev.isComposing) return;
+        applyFilter();
+      });
+    }
+    var pageSizeSelect = document.getElementById('pageSizeSelect');
+    if (pageSizeSelect) {
+      pageSizeSelect.addEventListener('change', function () {
+        var parsed = parseInt(pageSizeSelect.value, 10);
+        state.pageSize = isNaN(parsed) ? 8 : parsed;
+        state.page = 1;
+        render();
+      });
+    }
+    var toggleCompBtn = document.getElementById('toggleCompBtn');
+    if (toggleCompBtn) {
+      toggleCompBtn.addEventListener('click', function () {
+        state.showCompetitors = !state.showCompetitors;
+        render();
+      });
+    }
+    app.querySelectorAll('[data-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var p = parseInt(btn.getAttribute('data-page'), 10);
+        if (p >= 1) { state.page = p; render(); }
+      });
+    });
+    app.querySelectorAll('[data-pick-ver]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-pick-ver').split(':');
+        var proto = parts[0], idx = parseInt(parts[1], 10);
+        var releases = getProtocolReleases(proto);
+        var ab = state.ab[proto];
+        if (ab[0] === idx) state.ab[proto] = [ab[1], null];
+        else if (ab[1] === idx) state.ab[proto] = [ab[0], null];
+        else if (ab[0] === null) state.ab[proto] = [idx, null];
+        else if (ab[1] === null) state.ab[proto] = ab[0] < idx ? [ab[0], idx] : [idx, ab[0]];
+        else state.ab[proto] = [idx, null];
+        render();
+        var cur = state.ab[proto];
+        if (cur[0] !== null && cur[1] !== null && releases[cur[0]] && releases[cur[1]]) {
+          showToast(releases[cur[0]].version + ' → ' + releases[cur[1]].version);
+        }
+      });
+    });
+    app.querySelectorAll('[data-ab-action]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-ab-action').split(':');
+        var releases = getProtocolReleases(parts[1]);
+        if (parts[0] === 'clear') state.ab[parts[1]] = [null, null];
+        if (parts[0] === 'latest' && releases.length >= 2) {
+          state.ab[parts[1]] = [releases.length - 2, releases.length - 1];
+        }
+        render();
+      });
+    });
+    app.querySelectorAll('[data-cell]').forEach(function (td) {
+      td.addEventListener('click', function () {
+        var parts = td.getAttribute('data-cell').split(':');
+        openCellDetail(parts[0], parseInt(parts[1], 10), parts[2], parts[3]);
+      });
+    });
+
+    var chartMetricSelect = document.getElementById('chartMetricSelect');
+    if (chartMetricSelect && state.tab !== 'overview') {
+      chartMetricSelect.addEventListener('change', function () {
+        state.chartMetric[state.tab] = chartMetricSelect.value;
+        render();
+      });
+    }
+    var historyRangeSelect = document.getElementById('historyRangeSelect');
+    if (historyRangeSelect) {
+      historyRangeSelect.addEventListener('change', function () {
+        state.historyRange = parseInt(historyRangeSelect.value, 10) || 0;
+        render();
+      });
+    }
+    app.querySelectorAll('[data-toggle-series]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var key = el.getAttribute('data-toggle-series');
+        state.hiddenSeries[key] = !state.hiddenSeries[key];
+        render();
+      });
+    });
+
+    var chartWrap = document.getElementById('chartWrap');
+    var tooltip = document.getElementById('chartTooltip');
+    if (chartWrap && tooltip && state.tab !== 'overview') {
+      var proto = state.tab;
+      var releases = getProtocolReleases(proto);
+      var mDef = getMetricDefs(proto).find(function (d) { return d.id === state.chartMetric[proto]; });
+      var meta = getObjectMeta(proto);
+      var primaryList = meta.primary.length ? meta.primary : meta.competitors;
+      var objInfo = primaryList.find(function (o) { return o.id === state.primaryObj[proto]; }) || primaryList[0];
+      if (!mDef || !objInfo) return;
+      var seriesList = [objInfo].concat(meta.competitors);
+      var sliceReleases = state.historyRange > 0 ? releases.slice(-state.historyRange) : releases;
+
+      chartWrap.querySelectorAll('[data-hover-idx]').forEach(function (rect) {
+        rect.addEventListener('mouseenter', function (ev) {
+          var idx = parseInt(rect.getAttribute('data-hover-idx'), 10);
+          var r = sliceReleases[idx];
+          if (!r) return;
+          var rows = seriesList.map(function (s) {
+            if (state.hiddenSeries[proto + ':' + s.id]) return '';
+            var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+            return '<div class="tt-row"><span>' + esc(compactObjName(s.name)) + '</span><span>' + esc(formatVal(c, mDef.unit)) + '</span></div>';
+          }).join('');
+          tooltip.innerHTML = '<div class="tt-title">' + esc(r.version) + '</div>' + rows;
+          tooltip.style.display = 'block';
+          var box = chartWrap.getBoundingClientRect();
+          var x = ev.clientX - box.left + 12;
+          if (x + 190 > box.width) x = Math.max(8, ev.clientX - box.left - 190);
+          tooltip.style.left = x + 'px';
+          tooltip.style.top = '10px';
+        });
+        rect.addEventListener('mouseleave', function () { tooltip.style.display = 'none'; });
+      });
+    }
+  }
+
+  document.querySelectorAll('.nav-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.tab = btn.getAttribute('data-tab');
+      state.page = 1;
+      render();
+    });
+  });
+
+  var dlg = document.getElementById('cellDialog');
+  var dlgClose = document.getElementById('dlgClose');
+  if (dlg && dlgClose) dlgClose.addEventListener('click', function () { dlg.close(); });
+  if (dlg) {
+    dlg.addEventListener('mousedown', function (ev) {
+      // 遮罩点击的 target 是 dialog 本身，用坐标排除内部区域并避免拖选松手误关。
+      if (ev.target !== dlg) return;
+      var rect = dlg.getBoundingClientRect();
+      if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) {
+        dlg.close();
+      }
+    });
+  }
+
+  fetch(DATA_URL, { cache: 'no-cache' })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    })
+    .then(function (data) {
+      dataset = data;
+      initDefaultsFromDataset();
+      render();
+    })
+    .catch(function (err) {
+      var app = document.getElementById('app');
+      if (app) {
+        app.innerHTML = renderEmptyState('无法加载基准测试数据', '请确认 GitHub Pages 已完成首次数据同步（' + (err && err.message ? err.message : 'fetch error') + '）。');
+      }
+    });
+})();
