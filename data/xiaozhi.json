@@ -1,6 +1,6 @@
 {
   "schema_version": "benchmark-pages-v1",
-  "generated_at": "2026-12-10T14:49:18Z",
+  "generated_at": "2026-12-10T15:42:57Z",
   "environment": "production",
   "protocol": "xiaozhi",
   "metric_defs": [
@@ -2245,24 +2245,24 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 141,
+              "val": 122,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 1179,
+              "val": 847,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 1892,
+              "val": 1501,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 573,
+              "endpoint_ms": 622,
               "turn_mode": "auto"
             },
             "ttfa_ms": {
-              "val": 1319,
+              "val": 879,
               "n": 3,
               "status": "ok"
             },
@@ -2289,11 +2289,11 @@
               "ok": 3
             },
             "barge_e2e_ms": {
-              "val": 1745,
+              "val": 1362,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 516,
-              "ttfa_ms": 1228,
+              "endpoint_ms": 531,
+              "ttfa_ms": 831,
               "turn_mode": "realtime"
             },
             "pause_takeover": {
@@ -2360,24 +2360,24 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 309,
+              "val": 265,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 1865,
+              "val": 533,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 1773,
+              "val": 1031,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 599,
+              "endpoint_ms": 574,
               "turn_mode": "auto"
             },
             "ttfa_ms": {
-              "val": 1174,
+              "val": 456,
               "n": 3,
               "status": "ok"
             },
@@ -2388,7 +2388,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 390,
+              "val": 439,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -2404,11 +2404,11 @@
               "ok": 3
             },
             "barge_e2e_ms": {
-              "val": 1956,
+              "val": 1482,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 1219,
-              "ttfa_ms": 737,
+              "endpoint_ms": 1235,
+              "ttfa_ms": 247,
               "turn_mode": "realtime"
             },
             "pause_takeover": {
@@ -2475,24 +2475,24 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 222,
+              "val": 182,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 1112,
+              "val": 490,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 1481,
+              "val": 1016,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 577,
+              "endpoint_ms": 573,
               "turn_mode": "auto"
             },
             "ttfa_ms": {
-              "val": 904,
+              "val": 442,
               "n": 3,
               "status": "ok"
             },
@@ -2503,7 +2503,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 452,
+              "val": 500,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -2519,11 +2519,11 @@
               "ok": 3
             },
             "barge_e2e_ms": {
-              "val": 2170,
+              "val": 1480,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 1217,
-              "ttfa_ms": 953,
+              "endpoint_ms": 1223,
+              "ttfa_ms": 256,
               "turn_mode": "realtime"
             },
             "pause_takeover": {
@@ -2599,13 +2599,13 @@
             "part": "vendor",
             "kind": "lead",
             "scene": "text",
-            "text": "灵矽 WS 和小智官方 WS 文本回复延迟无显著差异，小智官方 WS 比 MQTT 文本回复延迟更低（约 0.8 秒）。"
+            "text": "小智官方 WS 比灵矽 WS 文本回复延迟更低（约 0.4 秒）。"
           },
           {
             "part": "vendor",
             "kind": "lead",
             "scene": "shift",
-            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.4 秒），小智官方 WS 比 MQTT 接话更快（约 0.3 秒）。"
+            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.5 秒）。"
           },
           {
             "part": "vendor",
@@ -2648,24 +2648,24 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 127,
+              "val": 110,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 1187,
+              "val": 775,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 1911,
+              "val": 1318,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 586,
+              "endpoint_ms": 625,
               "turn_mode": "auto"
             },
             "ttfa_ms": {
-              "val": 1325,
+              "val": 691,
               "n": 3,
               "status": "ok"
             },
@@ -2676,7 +2676,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 507,
+              "val": 483,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -2692,11 +2692,11 @@
               "ok": 3
             },
             "barge_e2e_ms": {
-              "val": 1565,
+              "val": 1419,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 527,
-              "ttfa_ms": 1037,
+              "endpoint_ms": 582,
+              "ttfa_ms": 837,
               "turn_mode": "realtime"
             },
             "pause_takeover": {
@@ -2763,24 +2763,24 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 287,
+              "val": 278,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 870,
+              "val": 908,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 2071,
+              "val": 1130,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 615,
+              "endpoint_ms": 612,
               "turn_mode": "auto"
             },
             "ttfa_ms": {
-              "val": 1456,
+              "val": 518,
               "n": 3,
               "status": "ok"
             },
@@ -2791,7 +2791,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 513,
+              "val": 447,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -2807,11 +2807,11 @@
               "ok": 3
             },
             "barge_e2e_ms": {
-              "val": 1527,
+              "val": 1567,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 1214,
-              "ttfa_ms": 312,
+              "endpoint_ms": 1225,
+              "ttfa_ms": 342,
               "turn_mode": "realtime"
             },
             "pause_takeover": {
@@ -2878,24 +2878,24 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 197,
+              "val": 179,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 903,
+              "val": 510,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 1303,
+              "val": 1333,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 568,
+              "endpoint_ms": 580,
               "turn_mode": "auto"
             },
             "ttfa_ms": {
-              "val": 735,
+              "val": 753,
               "n": 3,
               "status": "ok"
             },
@@ -2906,7 +2906,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 522,
+              "val": 432,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -2922,11 +2922,11 @@
               "ok": 3
             },
             "barge_e2e_ms": {
-              "val": 1566,
+              "val": 1851,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 1228,
-              "ttfa_ms": 338,
+              "endpoint_ms": 1219,
+              "ttfa_ms": 631,
               "turn_mode": "realtime"
             },
             "pause_takeover": {
@@ -3002,13 +3002,13 @@
             "part": "vendor",
             "kind": "lead",
             "scene": "text",
-            "text": "小智官方 WS 比灵矽 WS 文本回复延迟更低（约 0.3 秒）。"
+            "text": "小智官方 WS 比灵矽 WS 文本回复延迟更低（约 0.3 秒），小智官方 WS 比 MQTT 文本回复延迟更低（约 0.4 秒）。"
           },
           {
             "part": "vendor",
             "kind": "lead",
             "scene": "shift",
-            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.6 秒），小智官方 WS 比 MQTT 接话更快（约 0.8 秒）。"
+            "text": "灵矽 WS 和小智官方 WS 接话无显著差异，小智官方 MQTT 比 WS 接话更快（约 0.2 秒）。"
           },
           {
             "part": "vendor",
