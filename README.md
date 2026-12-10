@@ -8,13 +8,13 @@
 
 | 指标 | 灵矽 WS | 小智官方 WS | 小智官方 MQTT |
 | --- | ---: | ---: | ---: |
-| 场景可用率 | 93.3% (🔴 -6.7pp) | 100% | 100% |
-| 连接延迟 | 115 ms (-5ms) | 202 ms | 296 ms |
-| 文本首音 | 886 ms (🔴 +117ms) | 1322 ms | 1147 ms |
-| 端到端首音 | 1342 ms (🟢 -172ms) | 1683 ms | 2430 ms |
-| ↳ TTFA | 733 ms (🟢 -176ms) | 1107 ms | 1839 ms |
+| 场景可用率 | 100% | 100% | 100% |
+| 连接延迟 | 141 ms (+21ms) | 222 ms | 309 ms |
+| 文本首音 | 1179 ms (🔴 +410ms) | 1112 ms | 1865 ms |
+| 端到端首音 | 1892 ms (🔴 +378ms) | 1481 ms | 1773 ms |
+| ↳ TTFA | 1319 ms (🔴 +410ms) | 904 ms | 1174 ms |
 | ↳ 接话率 | 100% | 100% | 100% |
-| 打断延迟 | 462 ms (+2ms) | 365 ms | 466 ms |
+| 打断延迟 | 458 ms (-2ms) | 452 ms | 390 ms |
 | ↳ 打断成功率 | 100% | 100% | 100% |
 | 停顿 · 抢话率 | 0% | 0% | 0% |
 | 附和 · 误停止率 | 0% | 100% | 100% |
@@ -28,13 +28,13 @@
 
 | 指标 | [`v0.11.99`](https://e-bench.qiniu.io/benchmarks/80857c5a-e130-5c78-86d1-dd113e6880b1/report) | [`v0.11.100`](https://e-bench.qiniu.io/benchmarks/efecba0a-3389-5b15-9869-9909574c8c9d/report) | [`v0.12.0`](https://e-bench.qiniu.io/benchmarks/19a738b0-ded9-58a5-9a9f-724517ffaa4c/report) | [`v0.12.1`](https://e-bench.qiniu.io/benchmarks/38d8fad7-6ff6-5b42-958a-1d4dbb3a8d32/report) | [`v0.12.2`](https://e-bench.qiniu.io/benchmarks/787ab64e-f3be-56e9-a57c-e4e1236c948d/report) | [`v0.12.5`](https://e-bench.qiniu.io/benchmarks/12892a11-74f3-540b-b78e-5f51b8a9b659/report) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 场景可用率 | 100% | 96.7% | 100% | 100% | 100% | 93.3% |
-| 连接延迟 | 130 ms | 99 ms | 105 ms | 110 ms | 120 ms | 115 ms |
-| 文本首音 | 898 ms | 869 ms | 671 ms | 964 ms | 769 ms | 886 ms |
-| 端到端首音 | 1296 ms | 1248 ms | 1311 ms | 1479 ms | 1514 ms | 1342 ms |
-| ↳ TTFA | 702 ms | 658 ms | 733 ms | 865 ms | 909 ms | 733 ms |
+| 场景可用率 | 100% | 96.7% | 100% | 100% | 100% | 100% |
+| 连接延迟 | 130 ms | 99 ms | 105 ms | 110 ms | 120 ms | 141 ms |
+| 文本首音 | 898 ms | 869 ms | 671 ms | 964 ms | 769 ms | 1179 ms |
+| 端到端首音 | 1296 ms | 1248 ms | 1311 ms | 1479 ms | 1514 ms | 1892 ms |
+| ↳ TTFA | 702 ms | 658 ms | 733 ms | 865 ms | 909 ms | 1319 ms |
 | ↳ 接话率 | 100% | 100% | 100% | 100% | 100% | 100% |
-| 打断延迟 | 542 ms | 456 ms | 460 ms | 453 ms | 460 ms | 462 ms |
+| 打断延迟 | 542 ms | 456 ms | 460 ms | 453 ms | 460 ms | 458 ms |
 | ↳ 打断成功率 | 100% | 100% | 66.7% | 100% | 100% | 100% |
 | 停顿 · 抢话率 | 0% | 0% | 0% | 0% | 0% | 0% |
 | 附和 · 误停止率 | 0% | 0% | 0% | 0% | 0% | 0% |
@@ -121,7 +121,7 @@
 
 | 版本 | 日期 | Xiaozhi 首音 (WS) | Realtime 首音 (WS / WebRTC) | 报告 |
 | --- | --- | ---: | ---: | --- |
-| `v0.12.5` ([#3457](https://github.com/qbox/xrobotd/issues/3457)) | 2026-12-08 | 1342 ms | 1501 / 2224 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/12892a11-74f3-540b-b78e-5f51b8a9b659/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/37c9ddcb-fbf3-52be-a079-49b563ad4ce2/report) |
+| `v0.12.5` ([#3457](https://github.com/qbox/xrobotd/issues/3457)) | 2026-12-08 | 1892 ms | 1501 / 2224 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/12892a11-74f3-540b-b78e-5f51b8a9b659/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/37c9ddcb-fbf3-52be-a079-49b563ad4ce2/report) |
 | `v0.12.2` ([#3430](https://github.com/qbox/xrobotd/issues/3430)) | 2026-12-03 | 1514 ms | 1521 / 2125 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/787ab64e-f3be-56e9-a57c-e4e1236c948d/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report) |
 | `v0.12.1` ([#3422](https://github.com/qbox/xrobotd/issues/3422)) | 2026-12-02 | 1479 ms | 1507 / 2098 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/38d8fad7-6ff6-5b42-958a-1d4dbb3a8d32/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/aacd73c8-fca2-59a0-945c-34e3bef24a02/report) |
 | `v0.12.0` ([#3404](https://github.com/qbox/xrobotd/issues/3404)) | 2026-12-02 | 1311 ms | 1596 / 1993 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/19a738b0-ded9-58a5-9a9f-724517ffaa4c/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/d18f0740-8b42-5385-8095-d2662471fd66/report) |
@@ -130,4 +130,4 @@
 
 ---
 
-<sub>🟢/🔴 表示较上版显著变化（延迟 ≥10% 且超阈值，可用率 ≥1pp，其余比率 ≥5pp） · 环境：`production` · 共 `6` 个发布版本 · 更新于 `2026-12-10 17:50:18 UTC+8` · Raw JSON：[index](data/index.json) / [xiaozhi](data/xiaozhi.json) / [realtime](data/realtime.json)</sub>
+<sub>🟢/🔴 表示较上版显著变化（延迟 ≥10% 且超阈值，可用率 ≥1pp，其余比率 ≥5pp） · 环境：`production` · 共 `6` 个发布版本 · 更新于 `2026-12-10 22:06:45 UTC+8` · Raw JSON：[index](data/index.json) / [xiaozhi](data/xiaozhi.json) / [realtime](data/realtime.json)</sub>

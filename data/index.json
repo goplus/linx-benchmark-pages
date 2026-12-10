@@ -1,6 +1,6 @@
 {
   "schema_version": "benchmark-pages-v1",
-  "generated_at": "2026-12-10T09:50:18Z",
+  "generated_at": "2026-12-10T14:06:45Z",
   "environment": "production",
   "benchmark_base_url": "https://e-bench.qiniu.io",
   "protocols": [
@@ -5347,7 +5347,7 @@
       },
       "xiaozhi": {
         "batch_id": "12892a11-74f3-540b-b78e-5f51b8a9b659",
-        "status": "partial",
+        "status": "succeeded",
         "definition_id": "linxd-release-xiaozhi",
         "definition_version": 1,
         "measurement_version": "measurement-v2",
@@ -5357,48 +5357,30 @@
         "metrics": {
           "linxd_ws": {
             "availability": {
-              "val": 93.3,
+              "val": 100,
               "n": 30,
-              "ok": 28,
-              "failed": 2,
-              "status": "ok",
-              "failures": [
-                {
-                  "scene": "文本",
-                  "failed": 1,
-                  "total": 3,
-                  "errors": [
-                    "scenario_failed"
-                  ]
-                },
-                {
-                  "scene": "背景噪声",
-                  "failed": 1,
-                  "total": 6,
-                  "errors": [
-                    "scenario_failed"
-                  ]
-                }
-              ]
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
             },
             "connect_ms": {
-              "val": 115,
+              "val": 141,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 886,
-              "n": 2,
+              "val": 1179,
+              "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 1342,
+              "val": 1892,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 608
+              "endpoint_ms": 573
             },
             "ttfa_ms": {
-              "val": 733,
+              "val": 1319,
               "n": 3,
               "status": "ok"
             },
@@ -5409,7 +5391,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 462,
+              "val": 458,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -5458,12 +5440,12 @@
             },
             "bg_noise_fi": {
               "val": 0,
-              "n": 2,
+              "n": 3,
               "status": "ok"
             },
             "bg_noise_fr": {
               "val": 0,
-              "n": 5,
+              "n": 6,
               "status": "ok",
               "stages": {
                 "mix": {
@@ -5474,7 +5456,7 @@
                 "inject": {
                   "val": 0,
                   "hit": 0,
-                  "n": 2
+                  "n": 3
                 }
               }
             }
@@ -5488,23 +5470,23 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 296,
+              "val": 309,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 1147,
+              "val": 1865,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 2430,
+              "val": 1773,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 590
+              "endpoint_ms": 599
             },
             "ttfa_ms": {
-              "val": 1839,
+              "val": 1174,
               "n": 3,
               "status": "ok"
             },
@@ -5515,7 +5497,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 466,
+              "val": 390,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -5594,23 +5576,23 @@
               "status": "ok"
             },
             "connect_ms": {
-              "val": 202,
+              "val": 222,
               "n": 3,
               "status": "ok"
             },
             "text_audio_ms": {
-              "val": 1322,
+              "val": 1112,
               "n": 3,
               "status": "ok"
             },
             "e2e_ms": {
-              "val": 1683,
+              "val": 1481,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 576
+              "endpoint_ms": 577
             },
             "ttfa_ms": {
-              "val": 1107,
+              "val": 904,
               "n": 3,
               "status": "ok"
             },
@@ -5621,7 +5603,7 @@
               "status": "ok"
             },
             "barge_confirm_ms": {
-              "val": 365,
+              "val": 452,
               "n": 3,
               "status": "ok",
               "followup": {
@@ -5695,9 +5677,9 @@
         "conclusions": [
           {
             "part": "vendor",
-            "kind": "lead",
+            "kind": "similar",
             "scene": "all",
-            "text": "小智官方 WS 比灵矽 WS 总体可用率更高（约 7 个百分点）。"
+            "text": "灵矽 WS 和小智官方 WS 总体可用率均为 100%。"
           },
           {
             "part": "vendor",
@@ -5709,19 +5691,19 @@
             "part": "vendor",
             "kind": "lead",
             "scene": "text",
-            "text": "灵矽 WS 比小智官方 WS 文本回复延迟更低（约 0.4 秒），小智官方 MQTT 比 WS 文本回复延迟更低（约 0.2 秒）。"
+            "text": "灵矽 WS 和小智官方 WS 文本回复延迟无显著差异，小智官方 WS 比 MQTT 文本回复延迟更低（约 0.8 秒）。"
           },
           {
             "part": "vendor",
             "kind": "lead",
             "scene": "shift",
-            "text": "灵矽 WS 比小智官方 WS 接话更快（约 0.3 秒），小智官方 WS 比 MQTT 接话更快（约 0.7 秒）。"
+            "text": "小智官方 WS 比灵矽 WS 接话更快（约 0.4 秒），小智官方 WS 比 MQTT 接话更快（约 0.3 秒）。"
           },
           {
             "part": "vendor",
-            "kind": "lead",
+            "kind": "similar",
             "scene": "barge",
-            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异，小智官方 WS 比 MQTT 打断延迟更低（约 0.1 秒）。"
+            "text": "灵矽 WS 和小智官方 WS 打断延迟无显著差异。"
           },
           {
             "part": "vendor",
