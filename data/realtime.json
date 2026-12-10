@@ -1,6 +1,6 @@
 {
   "schema_version": "benchmark-pages-v1",
-  "generated_at": "2026-12-10T14:06:45Z",
+  "generated_at": "2026-12-10T14:49:18Z",
   "environment": "production",
   "protocol": "realtime",
   "metric_defs": [
@@ -84,6 +84,17 @@
       "role": "secondary",
       "threshold_abs": 5,
       "threshold_rel": 0.0
+    },
+    {
+      "id": "barge_e2e_ms",
+      "scene": "插话打断",
+      "label": "端到端首音",
+      "matrix": false,
+      "unit": "ms",
+      "dir": "lower",
+      "role": "secondary",
+      "threshold_abs": 60,
+      "threshold_rel": 0.1
     },
     {
       "id": "pause_takeover",
@@ -244,7 +255,8 @@
               "val": 1972,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 832
+              "endpoint_ms": 832,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 1140,
@@ -272,6 +284,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1855,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 807,
+              "ttfa_ms": 1048,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -350,7 +370,8 @@
               "val": 1452,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 707
+              "endpoint_ms": 707,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 745,
@@ -378,6 +399,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1548,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 706,
+              "ttfa_ms": 841,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -456,7 +485,8 @@
               "val": 1302,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 839
+              "endpoint_ms": 839,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 462,
@@ -484,6 +514,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1328,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 897,
+              "ttfa_ms": 431,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -562,7 +600,8 @@
               "val": 896,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 531
+              "endpoint_ms": 531,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 365,
@@ -590,6 +629,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 956,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 572,
+              "ttfa_ms": 383,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -670,7 +717,8 @@
               "val": 1108,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 759
+              "endpoint_ms": 759,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 349,
@@ -698,6 +746,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1188,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 820,
+              "ttfa_ms": 367,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -862,7 +918,8 @@
               "val": 2122,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 835
+              "endpoint_ms": 835,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 1287,
@@ -890,6 +947,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1927,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 810,
+              "ttfa_ms": 1116,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -968,7 +1033,8 @@
               "val": 2529,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 705
+              "endpoint_ms": 705,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 1823,
@@ -996,6 +1062,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1681,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 703,
+              "ttfa_ms": 977,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1074,7 +1148,8 @@
               "val": 1311,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 846
+              "endpoint_ms": 846,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 465,
@@ -1102,6 +1177,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1267,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 890,
+              "ttfa_ms": 377,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1180,7 +1263,8 @@
               "val": 907,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 533
+              "endpoint_ms": 533,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 374,
@@ -1208,6 +1292,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 955,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 571,
+              "ttfa_ms": 384,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1288,7 +1380,8 @@
               "val": 1217,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 783
+              "endpoint_ms": 783,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 433,
@@ -1316,6 +1409,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1275,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 806,
+              "ttfa_ms": 468,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1470,7 +1571,8 @@
               "val": 1993,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 838
+              "endpoint_ms": 838,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 1154,
@@ -1498,6 +1600,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 2003,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 805,
+              "ttfa_ms": 1197,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1576,7 +1686,8 @@
               "val": 1596,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 704
+              "endpoint_ms": 704,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 891,
@@ -1604,6 +1715,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1617,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 701,
+              "ttfa_ms": 916,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1682,7 +1801,8 @@
               "val": 1329,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 852
+              "endpoint_ms": 852,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 476,
@@ -1710,6 +1830,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1234,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 873,
+              "ttfa_ms": 361,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1788,7 +1916,8 @@
               "val": 898,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 531
+              "endpoint_ms": 531,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 367,
@@ -1816,6 +1945,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 947,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 578,
+              "ttfa_ms": 368,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -1896,7 +2033,8 @@
               "val": 1148,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 740
+              "endpoint_ms": 740,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 407,
@@ -1924,6 +2062,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1247,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 744,
+              "ttfa_ms": 502,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2078,7 +2224,8 @@
               "val": 2098,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 837
+              "endpoint_ms": 837,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 1261,
@@ -2106,6 +2253,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1907,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 807,
+              "ttfa_ms": 1100,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2184,7 +2339,8 @@
               "val": 1507,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 706
+              "endpoint_ms": 706,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 800,
@@ -2212,6 +2368,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1528,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 704,
+              "ttfa_ms": 823,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2290,7 +2454,8 @@
               "val": 1287,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 843
+              "endpoint_ms": 843,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 443,
@@ -2318,6 +2483,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1298,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 904,
+              "ttfa_ms": 393,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2396,7 +2569,8 @@
               "val": 896,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 528
+              "endpoint_ms": 528,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 367,
@@ -2424,6 +2598,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 966,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 570,
+              "ttfa_ms": 395,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2504,7 +2686,8 @@
               "val": 1191,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 762
+              "endpoint_ms": 762,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 429,
@@ -2532,6 +2715,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1538,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 949,
+              "ttfa_ms": 589,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2686,7 +2877,8 @@
               "val": 2125,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 837
+              "endpoint_ms": 837,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 1287,
@@ -2714,6 +2906,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 2221,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 806,
+              "ttfa_ms": 1415,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2792,7 +2992,8 @@
               "val": 1521,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 704
+              "endpoint_ms": 704,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 816,
@@ -2820,6 +3021,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1624,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 706,
+              "ttfa_ms": 917,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -2898,7 +3107,8 @@
               "val": 1311,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 845
+              "endpoint_ms": 845,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 465,
@@ -2926,6 +3136,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1270,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 895,
+              "ttfa_ms": 374,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3004,7 +3222,8 @@
               "val": 908,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 531
+              "endpoint_ms": 531,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 376,
@@ -3032,6 +3251,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 976,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 577,
+              "ttfa_ms": 398,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3122,7 +3349,8 @@
               "val": 1352,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 791
+              "endpoint_ms": 791,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 561,
@@ -3150,6 +3378,14 @@
               "n": 3,
               "status": "ok",
               "ok": 2
+            },
+            "barge_e2e_ms": {
+              "val": 1550,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 978,
+              "ttfa_ms": 571,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3304,7 +3540,8 @@
               "val": 2224,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 837
+              "endpoint_ms": 837,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 1387,
@@ -3332,6 +3569,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1959,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 808,
+              "ttfa_ms": 1150,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3410,7 +3655,8 @@
               "val": 1501,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 703
+              "endpoint_ms": 703,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 797,
@@ -3438,6 +3684,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1664,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 702,
+              "ttfa_ms": 962,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3516,7 +3770,8 @@
               "val": 1276,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 840
+              "endpoint_ms": 840,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 436,
@@ -3544,6 +3799,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1311,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 928,
+              "ttfa_ms": 383,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3622,7 +3885,8 @@
               "val": 895,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 528
+              "endpoint_ms": 528,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 367,
@@ -3650,6 +3914,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 966,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 573,
+              "ttfa_ms": 392,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3730,7 +4002,8 @@
               "val": 1316,
               "n": 3,
               "status": "ok",
-              "endpoint_ms": 776
+              "endpoint_ms": 776,
+              "turn_mode": "server_vad"
             },
             "ttfa_ms": {
               "val": 540,
@@ -3758,6 +4031,14 @@
               "n": 3,
               "status": "ok",
               "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1337,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 852,
+              "ttfa_ms": 484,
+              "turn_mode": "server_vad"
             },
             "pause_takeover": {
               "val": 0,
@@ -3857,6 +4138,659 @@
             "kind": "lead",
             "scene": "background_speech",
             "text": "千问 RTC 的误打断率不到灵矽 RTC 的一半，豆包 WS 的误打断率不到千问 WS 的一半。"
+          },
+          {
+            "part": "pending",
+            "kind": "pending",
+            "scene": "text",
+            "text": "豆包 WS 不支持文本场景，不参与文本时延比较。"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v0.12.3",
+      "date": "2026-12-09",
+      "build": "20261204161148",
+      "issue_number": 3438,
+      "issue_url": "https://github.com/qbox/xrobotd/issues/3438",
+      "boundary_note": "",
+      "batch": {
+        "batch_id": "2103ca47-76f3-5d86-9dfb-51a9781b1348",
+        "status": "succeeded",
+        "definition_id": "linxd-release-realtime",
+        "definition_version": 1,
+        "measurement_version": "measurement-v2",
+        "boundary_note": "",
+        "report_url": "https://e-bench.qiniu.io/benchmarks/2103ca47-76f3-5d86-9dfb-51a9781b1348/report",
+        "models": {
+          "linxd_rtc": "linx-qwen-flash-realtime",
+          "linxd_ws": "linx-qwen-flash-realtime",
+          "qwen_rtc": "qwen3.5-omni-flash-realtime",
+          "qwen_ws": "qwen3.5-omni-flash-realtime",
+          "doubao_ws": "doubao-seeduplex-3.0"
+        },
+        "metrics": {
+          "linxd_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 340,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 246,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 2021,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 833,
+              "turn_mode": "server_vad"
+            },
+            "ttfa_ms": {
+              "val": 1187,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 152,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 2022,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 806,
+              "ttfa_ms": 1215,
+              "turn_mode": "server_vad"
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "linxd_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 131,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 314,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1473,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 704,
+              "turn_mode": "server_vad"
+            },
+            "ttfa_ms": {
+              "val": 769,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 95,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1637,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 703,
+              "ttfa_ms": 932,
+              "turn_mode": "server_vad"
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_rtc": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 352,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 216,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 1311,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 852,
+              "turn_mode": "server_vad"
+            },
+            "ttfa_ms": {
+              "val": 459,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 693,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1247,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 886,
+              "ttfa_ms": 360,
+              "turn_mode": "server_vad"
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 66.7,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "qwen_ws": {
+            "availability": {
+              "val": 100,
+              "n": 30,
+              "ok": 30,
+              "failed": 0,
+              "status": "ok"
+            },
+            "connect_ms": {
+              "val": 65,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": 206,
+              "n": 3,
+              "status": "ok"
+            },
+            "e2e_ms": {
+              "val": 890,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 532,
+              "turn_mode": "server_vad"
+            },
+            "ttfa_ms": {
+              "val": 358,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 259,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 935,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 573,
+              "ttfa_ms": 362,
+              "turn_mode": "server_vad"
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 100,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          },
+          "doubao_ws": {
+            "availability": {
+              "val": 100,
+              "n": 27,
+              "ok": 27,
+              "failed": 0,
+              "status": "ok",
+              "skipped": 3
+            },
+            "connect_ms": {
+              "val": 135,
+              "n": 3,
+              "status": "ok"
+            },
+            "ttft_ms": {
+              "val": null,
+              "n": 0,
+              "status": "unsupported",
+              "reason": "能力不支持"
+            },
+            "e2e_ms": {
+              "val": 1290,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 814,
+              "turn_mode": "server_vad"
+            },
+            "ttfa_ms": {
+              "val": 476,
+              "n": 3,
+              "status": "ok"
+            },
+            "turn_response": {
+              "val": 100,
+              "n": 3,
+              "ok": 3,
+              "status": "ok"
+            },
+            "barge_confirm_ms": {
+              "val": 983,
+              "n": 3,
+              "status": "ok",
+              "followup": {
+                "val": 100,
+                "ok": 3,
+                "n": 3
+              }
+            },
+            "barge_success": {
+              "val": 100,
+              "n": 3,
+              "status": "ok",
+              "ok": 3
+            },
+            "barge_e2e_ms": {
+              "val": 1550,
+              "n": 3,
+              "status": "ok",
+              "endpoint_ms": 926,
+              "ttfa_ms": 623,
+              "turn_mode": "server_vad"
+            },
+            "pause_takeover": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bc_false_stop": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_speech_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            },
+            "bg_noise_fi": {
+              "val": 0,
+              "n": 3,
+              "status": "ok"
+            },
+            "bg_noise_fr": {
+              "val": 0,
+              "n": 6,
+              "status": "ok",
+              "stages": {
+                "mix": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                },
+                "inject": {
+                  "val": 0,
+                  "hit": 0,
+                  "n": 3
+                }
+              }
+            }
+          }
+        },
+        "conclusions": [
+          {
+            "part": "vendor",
+            "kind": "similar",
+            "scene": "all",
+            "text": "灵矽、千问和豆包总体可用率均为 100%。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "connect",
+            "text": "灵矽和千问连接耗时无显著差异，灵矽 WS 比 RTC 连接更快（约 0.2 秒），千问 WS 比 RTC 连接更快（约 0.3 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "text",
+            "text": "千问 WS 比灵矽 WS 文本回复延迟更低（约 0.1 秒），灵矽 RTC 和千问 RTC 文本回复延迟无显著差异。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "shift",
+            "text": "千问 RTC 比灵矽 RTC 接话更快（约 0.7 秒），千问 WS 比豆包 WS 接话更快（约 0.4 秒），灵矽 WS 比 RTC 接话更快（约 0.5 秒），千问 WS 比 RTC 接话更快（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "barge",
+            "text": "灵矽比千问打断延迟更低（RTC 约 0.5 秒，WS 约 0.2 秒），千问 WS 比 RTC 打断延迟更低（约 0.4 秒）。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "backchannel",
+            "text": "千问 RTC 的误停止率不到灵矽 RTC 的一半，豆包 WS 的误停止率不到灵矽 WS 的一半。"
+          },
+          {
+            "part": "vendor",
+            "kind": "lead",
+            "scene": "background_speech",
+            "text": "千问 RTC 比灵矽 RTC 更少被背景人声打断（约 33 个百分点），豆包 WS 的误打断率不到灵矽 WS 的一半。"
           },
           {
             "part": "pending",

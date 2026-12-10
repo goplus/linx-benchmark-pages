@@ -721,7 +721,12 @@ thead th.col-competitor, td.col-competitor-neutral { background: #F7FAFE; }
   font-weight: 500;
   color: var(--muted);
 }
+.trend-mode-pill {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
 .svg-chart-wrap svg { display: block; width: 100%; height: auto; }
+.chart-empty-note { fill: var(--muted); font-size: 13px; }
 .chart-tooltip {
   position: absolute;
   pointer-events: none;
@@ -734,6 +739,7 @@ thead th.col-competitor, td.col-competitor-neutral { background: #F7FAFE; }
   display: none;
   z-index: 20;
   min-width: 170px;
+  max-width: calc(100% - 16px);
 }
 .chart-tooltip .tt-title { font-weight: 700; font-family: var(--font-mono); margin-bottom: 4px; }
 .chart-tooltip .tt-row { display: flex; justify-content: space-between; gap: 12px; font-family: var(--font-mono); font-size: 11px; }

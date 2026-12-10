@@ -3,6 +3,10 @@
 
   var DATA_URL = 'data/index.json';
   var PROTOCOL_ORDER = ['xiaozhi', 'realtime'];
+  var METRIC_BARGE_E2E = 'barge_e2e_ms';
+  var TOOLTIP_FALLBACK_WIDTH = 190;
+  var XIAOZHI_LISTEN_MODES = { auto: true, realtime: true, manual: true };
+  var REALTIME_TURN_MODE_LABELS = { server_vad: '自动判停', auto: '自动判停', manual: '客户端提交' };
   var MIN_MULTI_TRANSPORT_COUNT = 2;
   var KNOWN_TRANSPORTS = { ws: 'ws', websocket: 'ws', rtc: 'rtc', webrtc: 'rtc', mqtt: 'mqtt' };
   var OVERVIEW_KPIS = {
@@ -58,14 +62,14 @@
     return dataset.metric_defs[proto];
   }
 
-  function compactObjName(name) {
-    return String(name || '').replace(/WebSocket/g, 'WS');
+  function cellReason(cellObj) {
+    return cellObj && typeof cellObj.reason === 'string' ? cellObj.reason.trim() : '';
   }
 
   function primaryBrandName(objInfo) {
-    var compact = compactObjName(objInfo && (objInfo.name || objInfo.id)).trim();
-    if (!compact || compact === '—') return '主测';
-    return compact.split(/\s+/)[0] || compact;
+    var name = String((objInfo && (objInfo.name || objInfo.id)) || '').trim();
+    if (!name || name === '—') return '主测';
+    return name.split(/\s+/)[0] || name;
   }
 
   function normalizeTransport(raw) {
@@ -86,8 +90,8 @@
   }
 
   function objectParts(obj) {
-    var compact = compactObjName((obj && (obj.name || obj.id)) || '').trim();
-    var base = compact.replace(/\s*\([^()]*\)\s*$/, '').trim() || compact;
+    var name = String((obj && (obj.name || obj.id)) || '').trim();
+    var base = name.replace(/\s*\([^()]*\)\s*$/, '').trim() || name;
     var tokens = base ? base.split(/\s+/) : [];
     var vendorLabel = tokens[0] || base;
     var transportLabel = tokens.length > 1 ? tokens.slice(1).join(' ') : '';
@@ -367,9 +371,9 @@
     function formatHistoryColTitle(protoLabel, primaries) {
       var parts = (primaries || []).map(function (o) {
         if (!o || !o.name || o.name === o.id) return '';
-        var compact = compactObjName(o.name).trim();
-        var tokens = compact.split(/\s+/);
-        var label = tokens.length > 1 ? tokens.slice(1).join(' ') : compact;
+        var name = String(o.name).trim();
+        var tokens = name.split(/\s+/);
+        var label = tokens.length > 1 ? tokens.slice(1).join(' ') : name;
         return label.replace(/\s*\(([^()]*)\)\s*$/, ' $1').trim();
       }).filter(Boolean);
       if (!parts.length) return protoLabel + ' · 端到端首音';
@@ -467,7 +471,7 @@
     return '<div class="protocol-card">' +
       '<div class="protocol-card-head">' +
         '<div class="protocol-name">' + esc(title) + '</div>' +
-        '<span class="pill pill-neutral">' + esc(compactObjName(objInfo.name)) + '</span>' +
+        '<span class="pill pill-neutral">' + esc(objInfo.name || '') + '</span>' +
       '</div>' +
       '<div class="kpi-strip">' + kpisHtml + '</div>' +
       '<div class="protocol-card-foot">' +
@@ -514,9 +518,9 @@
 
     var objSwitchHtml = primaryList.length > 1
       ? '<div class="seg-inline">' + primaryList.map(function (o) {
-          return '<button type="button" class="' + (o.id === objId ? 'active' : '') + '" data-obj="' + esc(proto + ':' + o.id) + '">' + esc(compactObjName(o.name)) + '</button>';
+          return '<button type="button" class="' + (o.id === objId ? 'active' : '') + '" data-obj="' + esc(proto + ':' + o.id) + '">' + esc(o.name || '') + '</button>';
         }).join('') + '</div>'
-      : '<span class="env-val">' + esc(compactObjName(objInfo.name)) + '</span>';
+      : '<span class="env-val">' + esc(objInfo.name || '') + '</span>';
 
     var activeCompetitors = selectCompetitors(meta, objInfo);
     var compNames = formatCompetitorSummary(activeCompetitors);
@@ -551,7 +555,8 @@
     '</section>';
 
     var showComp = state.showCompetitors && activeCompetitors.length > 0;
-    var activeDefs = filterActiveMetricDefs(defs, visible, latest, proto, objId, activeCompetitors, showComp);
+    var matrixDefs = defs.filter(function (d) { return d.matrix !== false; });
+    var activeDefs = filterActiveMetricDefs(matrixDefs, visible, latest, proto, objId, activeCompetitors, showComp);
 
     html += renderABSummaryBar(proto, releases, objId, activeDefs, idxA, idxB);
 
@@ -682,7 +687,7 @@
         var compHdrCls = [];
         if (cIdx === 0) compHdrCls.push('col-competitor');
         if (abFocus) compHdrCls.push('col-dim');
-        var compLabel = compactObjName(c.name);
+        var compLabel = String(c.name || '');
         html += '<th class="' + compHdrCls.join(' ') + '"' + (abFocus ? '' : ' style="background:#F7FAFE"') + '>' +
           '<div class="col-comp-name" title="' + esc(compLabel) + '">' + esc(compLabel) + '</div>' +
           '<div class="col-date">' + esc(latest.version) + ' 同批</div>' +
@@ -781,6 +786,43 @@
     return html;
   }
 
+  function formatTurnModeLabel(proto, rawMode) {
+    var mode = String(rawMode || '').trim().toLowerCase();
+    if (!mode || mode === 'none') return '';
+    if (proto === 'xiaozhi' && Object.prototype.hasOwnProperty.call(XIAOZHI_LISTEN_MODES, mode)) {
+      return 'listen.mode=' + mode;
+    }
+    if (Object.prototype.hasOwnProperty.call(REALTIME_TURN_MODE_LABELS, mode)) {
+      return REALTIME_TURN_MODE_LABELS[mode];
+    }
+    return mode;
+  }
+
+  function detectTrendTurnMode(proto, releases, mDef, seriesList) {
+    if (proto !== 'xiaozhi' || (mDef.id !== 'e2e_ms' && mDef.id !== METRIC_BARGE_E2E)) return '';
+    var seen = Object.create(null);
+    var modes = [];
+    var hasUnknown = false;
+    seriesList.forEach(function (s) {
+      if (state.hiddenSeries[proto + ':' + s.id]) return;
+      releases.forEach(function (r) {
+        var c = r[proto] && r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+        if (!c || c.val === null || c.val === undefined) return;
+        var mode = String(c.turn_mode || '').trim().toLowerCase();
+        if (!mode) {
+          hasUnknown = true;
+          return;
+        }
+        if (!seen[mode]) {
+          seen[mode] = true;
+          modes.push(mode);
+        }
+      });
+    });
+    if (hasUnknown || modes.length !== 1) return '';
+    return Object.prototype.hasOwnProperty.call(XIAOZHI_LISTEN_MODES, modes[0]) ? modes[0] : '';
+  }
+
   function renderTrendSection(proto, releases, objInfo, competitors, defs) {
     var sliceReleases = state.historyRange > 0 ? releases.slice(-state.historyRange) : releases;
     var activeDefs = filterActiveMetricDefs(defs, sliceReleases, releases[releases.length - 1], proto, objInfo.id, competitors, true);
@@ -790,9 +832,9 @@
     if (mDef.id !== metricId) state.chartMetric[proto] = mDef.id;
 
     var seriesList = [
-      { id: objInfo.id, name: compactObjName(objInfo.name), color: objInfo.color || '#2457D6', dashed: false }
+      { id: objInfo.id, name: String(objInfo.name || ''), color: objInfo.color || '#2457D6', dashed: false }
     ].concat(competitors.map(function (c) {
-      return { id: c.id, name: compactObjName(c.name), color: c.color || '#075B46', dashed: true };
+      return { id: c.id, name: String(c.name || ''), color: c.color || '#075B46', dashed: true };
     }));
 
     var metricOptions = activeDefs.map(function (d) {
@@ -809,11 +851,15 @@
       '</button>';
     }).join('');
 
+    var trendMode = detectTrendTurnMode(proto, sliceReleases, mDef, seriesList);
+    var trendModeHtml = trendMode
+      ? '<span class="pill pill-neutral mono trend-mode-pill" title="' + esc(formatTurnModeLabel(proto, trendMode)) + '">' + esc(trendMode) + '</span>'
+      : '';
     var unitHint = mDef.unit === 'ms' ? '延迟（ms · 越低越好）' : (mDef.dir === 'higher' ? '比率（% · 越高越好）' : '比率（% · 越低越好）');
 
     return '<section class="card">' +
       '<div class="card-heading">' +
-        '<div><p class="eyebrow">Aligned trend view</p><h2>' + esc(mDef.short_label || (mDef.scene + ' · ' + mDef.label)) + '<span class="trend-unit-hint">' + esc(unitHint) + '</span></h2></div>' +
+        '<div><p class="eyebrow">Aligned trend view</p><h2>' + esc(mDef.short_label || (mDef.scene + ' · ' + mDef.label)) + '<span class="trend-unit-hint">' + esc(unitHint) + '</span>' + trendModeHtml + '</h2></div>' +
         '<label class="field-group"><span class="ctrl-label">历史范围</span><select id="historyRangeSelect">' +
           '<option value="0"' + (state.historyRange === 0 ? ' selected' : '') + '>全部版本</option>' +
           '<option value="10"' + (state.historyRange === 10 ? ' selected' : '') + '>最近 10 版</option>' +
@@ -901,6 +947,25 @@
       });
     });
 
+    if (!vals.length) {
+      var reasonSet = Object.create(null);
+      var reasons = [];
+      seriesList.forEach(function (s) {
+        if (state.hiddenSeries[proto + ':' + s.id]) return;
+        releases.forEach(function (r) {
+          var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+          var rsn = cellReason(c);
+          if (rsn && !reasonSet[rsn]) {
+            reasonSet[rsn] = true;
+            reasons.push(rsn);
+          }
+        });
+      });
+      if (reasons.length === 1) {
+        parts.push('<text class="chart-empty-note" x="' + (padL + plotW / 2).toFixed(1) + '" y="' + (padT + plotH / 2 + 4).toFixed(1) + '" text-anchor="middle">' + esc(reasons[0]) + '</text>');
+      }
+    }
+
     releases.forEach(function (r, idx) {
       var x = xPos(idx);
       var hitW = Math.max(24, plotW / Math.max(releases.length, 1));
@@ -921,7 +986,7 @@
     return 'dlg-' + rateToneLevel(val, dir);
   }
 
-  function buildDetailExtras(metricId, objMetrics, cObj) {
+  function buildDetailExtras(proto, metricId, objMetrics, cObj) {
     var rows = [];
     if (!objMetrics) return rows;
 
@@ -938,6 +1003,8 @@
       var e2eCell = objMetrics.e2e_ms;
       var ttfaCell = objMetrics.ttfa_ms;
       var trCell = objMetrics.turn_response;
+      var shiftMode = formatTurnModeLabel(proto, e2eCell && e2eCell.turn_mode);
+      if (shiftMode) rows.push({ k: '判停方式', v: shiftMode, cls: '' });
       var ep = e2eCell && typeof e2eCell.endpoint_ms === 'number' ? e2eCell.endpoint_ms : null;
       if (ep !== null) rows.push({ k: '判停延迟', v: Math.round(ep) + ' ms', cls: '' });
       if (metricId !== 'e2e_ms' && e2eCell && e2eCell.val !== null && e2eCell.val !== undefined) {
@@ -954,6 +1021,9 @@
     } else if (metricId === 'barge_confirm_ms' || metricId === 'barge_success') {
       var bcCell = objMetrics.barge_confirm_ms;
       var bsCell = objMetrics.barge_success;
+      var beCell = objMetrics.barge_e2e_ms;
+      var bargeMode = formatTurnModeLabel(proto, beCell && beCell.turn_mode);
+      if (bargeMode) rows.push({ k: '判停方式', v: bargeMode, cls: '' });
       if (metricId !== 'barge_confirm_ms' && bcCell && bcCell.val !== null && bcCell.val !== undefined) {
         rows.push({ k: '打断延迟', v: formatVal(bcCell, 'ms'), cls: '' });
       }
@@ -968,6 +1038,16 @@
         if (typeof fu.ok === 'number') fuVal += ' (' + fu.ok + '/' + fu.n + ')';
         rows.push({ k: '新话轮接话率', v: fuVal, cls: rateDialogTone(fu.val, 'higher') });
       }
+      var bargeReason = cellReason(beCell);
+      if (beCell && beCell.val !== null && beCell.val !== undefined) {
+        rows.push({ k: '端到端首音', v: formatVal(beCell, 'ms'), cls: '' });
+      } else if (bargeReason) {
+        rows.push({ k: '端到端首音', v: bargeReason, cls: 'dlg-warn' });
+      }
+      var bargeEp = beCell && typeof beCell.endpoint_ms === 'number' ? beCell.endpoint_ms : null;
+      if (bargeEp !== null) rows.push({ k: '判停延迟', v: Math.round(bargeEp) + ' ms', cls: '' });
+      var bargeTtfa = beCell && typeof beCell.ttfa_ms === 'number' ? beCell.ttfa_ms : null;
+      if (bargeTtfa !== null) rows.push({ k: 'TTFA', v: Math.round(bargeTtfa) + ' ms', cls: '' });
     } else if ((metricId === 'bg_speech_fr' || metricId === 'bg_noise_fr') && cObj && cObj.stages) {
       var mix = cObj.stages.mix;
       var inj = cObj.stages.inject;
@@ -1028,7 +1108,7 @@
       }
     }
 
-    var extraRows = buildDetailExtras(metricId, objMetrics, cObj);
+    var extraRows = buildDetailExtras(proto, metricId, objMetrics, cObj);
     var extraHtml = '';
     if (extraRows.length) {
       extraHtml = '<div class="dlg-sep"></div>' + extraRows.map(function (row) {
@@ -1036,14 +1116,15 @@
       }).join('');
     }
 
+    var cellReasonText = cellReason(cObj);
     var bodyHtml = '<div class="dlg-kv">' +
-      '<div class="dlg-k">对象</div><div class="dlg-v">' + esc(compactObjName(objInfo.name)) + '</div>' +
+      '<div class="dlg-k">对象</div><div class="dlg-v">' + esc(objInfo.name || '') + '</div>' +
       (modelName ? '<div class="dlg-k">模型</div><div class="dlg-v">' + esc(modelName) + '</div>' : '') +
       '<div class="dlg-k">结果</div><div class="dlg-v">' + esc(formatVal(cObj, mDef.unit)) + '</div>' +
       '<div class="dlg-k">样本</div><div class="dlg-v">' + esc(sampleText) + '</div>' +
       '<div class="dlg-k">批次</div><div class="dlg-v">' + esc(pData.batch_id) + '</div>' +
       (issueHref ? '<div class="dlg-k">发布单</div><div class="dlg-v"><a href="' + esc(issueHref) + '" target="_blank" rel="noopener">xrobotd#' + esc(r.issue_number) + ' ↗</a></div>' : '') +
-      (cObj && cObj.reason ? '<div class="dlg-k">说明</div><div class="dlg-v dlg-warn">' + esc(cObj.reason) + '</div>' : '') +
+      (cellReasonText ? '<div class="dlg-k">说明</div><div class="dlg-v dlg-warn">' + esc(cellReasonText) + '</div>' : '') +
       extraHtml +
     '</div>';
     if (bodyEl) bodyEl.innerHTML = bodyHtml;
@@ -1237,13 +1318,17 @@
           var rows = seriesList.map(function (s) {
             if (state.hiddenSeries[proto + ':' + s.id]) return '';
             var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
-            return '<div class="tt-row"><span>' + esc(compactObjName(s.name)) + '</span><span>' + esc(formatVal(c, mDef.unit)) + '</span></div>';
+            var rsn = mDef.id === METRIC_BARGE_E2E ? cellReason(c) : '';
+            var valText = (c && (c.val === null || c.val === undefined) && rsn) ? rsn : formatVal(c, mDef.unit);
+            return '<div class="tt-row"><span>' + esc(s.name || '') + '</span><span>' + esc(valText) + '</span></div>';
           }).join('');
           tooltip.innerHTML = '<div class="tt-title">' + esc(r.version) + '</div>' + rows;
+          tooltip.style.left = '0px';
           tooltip.style.display = 'block';
           var box = chartWrap.getBoundingClientRect();
+          var tipW = tooltip.offsetWidth || TOOLTIP_FALLBACK_WIDTH;
           var x = ev.clientX - box.left + 12;
-          if (x + 190 > box.width) x = Math.max(8, ev.clientX - box.left - 190);
+          if (x + tipW > box.width - 8) x = Math.max(8, Math.min(ev.clientX - box.left - tipW - 12, box.width - tipW - 8));
           tooltip.style.left = x + 'px';
           tooltip.style.top = '10px';
         });
