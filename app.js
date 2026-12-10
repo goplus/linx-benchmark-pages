@@ -3,6 +3,8 @@
 
   var DATA_URL = 'data/index.json';
   var PROTOCOL_ORDER = ['xiaozhi', 'realtime'];
+  var MIN_MULTI_TRANSPORT_COUNT = 2;
+  var KNOWN_TRANSPORTS = { ws: 'ws', websocket: 'ws', rtc: 'rtc', webrtc: 'rtc', mqtt: 'mqtt' };
   var OVERVIEW_KPIS = {
     xiaozhi: ['e2e_ms', 'text_audio_ms', 'barge_confirm_ms', 'pause_takeover'],
     realtime: ['e2e_ms', 'barge_confirm_ms', 'pause_takeover', 'bg_speech_fi']
@@ -60,28 +62,84 @@
     return String(name || '').replace(/WebSocket/g, 'WS');
   }
 
+  function primaryBrandName(objInfo) {
+    var compact = compactObjName(objInfo && (objInfo.name || objInfo.id)).trim();
+    if (!compact || compact === '—') return '主测';
+    return compact.split(/\s+/)[0] || compact;
+  }
+
+  function normalizeTransport(raw) {
+    var s = String(raw || '').trim().toLowerCase();
+    if (!s) return '';
+    if (Object.prototype.hasOwnProperty.call(KNOWN_TRANSPORTS, s)) return KNOWN_TRANSPORTS[s];
+    return s;
+  }
+
+  function detectTransportFromLabel(label) {
+    var tokens = String(label || '').trim().toLowerCase().split(/\s+/);
+    for (var i = tokens.length - 1; i >= 0; i--) {
+      if (Object.prototype.hasOwnProperty.call(KNOWN_TRANSPORTS, tokens[i])) {
+        return KNOWN_TRANSPORTS[tokens[i]];
+      }
+    }
+    return '';
+  }
+
+  function objectParts(obj) {
+    var compact = compactObjName((obj && (obj.name || obj.id)) || '').trim();
+    var base = compact.replace(/\s*\([^()]*\)\s*$/, '').trim() || compact;
+    var tokens = base ? base.split(/\s+/) : [];
+    var vendorLabel = tokens[0] || base;
+    var transportLabel = tokens.length > 1 ? tokens.slice(1).join(' ') : '';
+    var vendor = String((obj && obj.vendor) || '').trim().toLowerCase() || vendorLabel.toLowerCase();
+    var transport = normalizeTransport(obj && obj.protocol);
+    if (!transport && transportLabel) {
+      transport = detectTransportFromLabel(transportLabel);
+    }
+    return { vendor: vendor, vendorLabel: vendorLabel, transport: transport, transportLabel: transportLabel };
+  }
+
+  // 主测涵盖多个接入协议（>=2，如 Realtime 的 WS / WebRTC）时，仅保留与当前所选主测接入协议一致（或接入协议未知）的竞品；单接入协议主测（如 Xiaozhi）保留全部竞品。
+  function selectCompetitors(meta, objInfo) {
+    var competitors = (meta && Array.isArray(meta.competitors)) ? meta.competitors : [];
+    if (!competitors.length) return [];
+    var primaryTransports = Object.create(null);
+    var primaryTransportCount = 0;
+    ((meta && meta.primary) || []).forEach(function (p) {
+      var tp = objectParts(p).transport;
+      if (tp && !primaryTransports[tp]) {
+        primaryTransports[tp] = true;
+        primaryTransportCount++;
+      }
+    });
+    var targetTransport = objectParts(objInfo).transport;
+    if (primaryTransportCount < MIN_MULTI_TRANSPORT_COUNT || !targetTransport) return competitors;
+
+    return competitors.filter(function (c) {
+      var compTransport = objectParts(c).transport;
+      return !compTransport || compTransport === targetTransport;
+    });
+  }
+
   function formatCompetitorSummary(competitors) {
     if (!competitors || !competitors.length) return '—';
     var groups = [];
     var byVendor = Object.create(null);
     competitors.forEach(function (c) {
-      var compact = compactObjName(c.name || c.id).trim();
-      var base = compact.replace(/\s*\([^()]*\)\s*$/, '').trim() || compact;
-      var tokens = base.split(/\s+/);
-      var vendor = tokens[0] || base;
-      var proto = tokens.length > 1 ? tokens.slice(1).join(' ') : '';
-      if (!byVendor[vendor]) {
-        byVendor[vendor] = { vendor: vendor, protos: [] };
-        groups.push(byVendor[vendor]);
+      var parts = objectParts(c);
+      var key = parts.vendor || parts.vendorLabel;
+      if (!byVendor[key]) {
+        byVendor[key] = { vendor: parts.vendorLabel, transports: [] };
+        groups.push(byVendor[key]);
       }
-      if (proto && byVendor[vendor].protos.indexOf(proto) < 0) {
-        byVendor[vendor].protos.push(proto);
+      if (parts.transportLabel && byVendor[key].transports.indexOf(parts.transportLabel) < 0) {
+        byVendor[key].transports.push(parts.transportLabel);
       }
     });
     return groups.map(function (g) {
-      if (!g.protos.length) return g.vendor;
-      if (g.protos.length === 1) return g.vendor + ' ' + g.protos[0];
-      return g.vendor + ' (' + g.protos.join(' / ') + ')';
+      if (!g.transports.length) return g.vendor;
+      if (g.transports.length === 1) return g.vendor + ' ' + g.transports[0];
+      return g.vendor + ' (' + g.transports.join(' / ') + ')';
     }).join(' · ');
   }
 
@@ -385,7 +443,7 @@
     var meta = getObjectMeta(proto);
     var objId = state.primaryObj[proto];
     var objInfo = meta.primary.concat(meta.competitors).find(function (o) { return o.id === objId; }) || { id: objId, name: objId || '—' };
-    var compInfo = meta.competitors[0] || null;
+    var compInfo = selectCompetitors(meta, objInfo)[0] || null;
     var defs = getMetricDefs(proto);
     var kpiIds = OVERVIEW_KPIS[proto] || [];
 
@@ -460,7 +518,8 @@
         }).join('') + '</div>'
       : '<span class="env-val">' + esc(compactObjName(objInfo.name)) + '</span>';
 
-    var compNames = formatCompetitorSummary(meta.competitors);
+    var activeCompetitors = selectCompetitors(meta, objInfo);
+    var compNames = formatCompetitorSummary(activeCompetitors);
     var latestIssueHref = safeHref(latest.issue_url);
 
     var html = '<section class="environment-bar" aria-label="当前摘要">' +
@@ -478,12 +537,12 @@
     html += '<section class="commit-toolbar" aria-label="版本导航">' +
       '<div class="toolbar-left">' +
         '<label class="field-group"><span class="ctrl-label">搜索版本</span><input id="verFilter" type="search" placeholder="版本或 #编号" value="' + esc(state.filterText) + '"></label>' +
-        '<label class="field-group"><span class="ctrl-label">显示列数</span><select id="pageSizeSelect">' +
-          '<option value="8"' + (state.pageSize === 8 ? ' selected' : '') + '>8 个版本</option>' +
-          '<option value="12"' + (state.pageSize === 12 ? ' selected' : '') + '>12 个版本</option>' +
+        '<label class="field-group"><span class="ctrl-label">每页显示</span><select id="pageSizeSelect">' +
+          '<option value="8"' + (state.pageSize === 8 ? ' selected' : '') + '>8</option>' +
+          '<option value="12"' + (state.pageSize === 12 ? ' selected' : '') + '>12</option>' +
           '<option value="0"' + (state.pageSize === 0 ? ' selected' : '') + '>全部</option>' +
         '</select></label>' +
-        (meta.competitors.length ? '<button type="button" class="tool-btn ' + (state.showCompetitors ? 'active' : '') + '" id="toggleCompBtn">同批竞品</button>' : '') +
+        (activeCompetitors.length ? '<button type="button" class="tool-btn ' + (state.showCompetitors ? 'active' : '') + '" id="toggleCompBtn">同批竞品</button>' : '') +
       '</div>' +
       '<div class="toolbar-right">' +
         '<span class="commit-count">' + visible.length + ' / ' + filtered.length + ' 个版本</span>' +
@@ -491,8 +550,8 @@
       '</div>' +
     '</section>';
 
-    var showComp = state.showCompetitors && meta.competitors.length > 0;
-    var activeDefs = filterActiveMetricDefs(defs, visible, latest, proto, objId, meta, showComp);
+    var showComp = state.showCompetitors && activeCompetitors.length > 0;
+    var activeDefs = filterActiveMetricDefs(defs, visible, latest, proto, objId, activeCompetitors, showComp);
 
     html += renderABSummaryBar(proto, releases, objId, activeDefs, idxA, idxB);
 
@@ -501,10 +560,10 @@
         '<div><p class="eyebrow">Table 1</p><h2>关键指标</h2></div>' +
         '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
       '</div>' +
-      renderMatrixTable(proto, releases, visible, objId, meta, activeDefs, idxA, idxB) +
+      renderMatrixTable(proto, releases, visible, objInfo, activeCompetitors, activeDefs, idxA, idxB) +
     '</section>';
 
-    html += renderTrendSection(proto, releases, objInfo, meta, defs);
+    html += renderTrendSection(proto, releases, objInfo, activeCompetitors, defs);
     return html;
   }
 
@@ -555,7 +614,7 @@
     return !!cellObj.status && cellObj.status !== 'skipped';
   }
 
-  function filterActiveMetricDefs(defs, releases, latest, proto, objId, meta, includeComp) {
+  function filterActiveMetricDefs(defs, releases, latest, proto, objId, competitors, includeComp) {
     var active = defs.filter(function (m) {
       for (var i = 0; i < releases.length; i++) {
         var r = releases[i].release || releases[i];
@@ -563,8 +622,8 @@
         if (isNonSkippedCell(cObj)) return true;
       }
       if (includeComp && latest && latest[proto] && latest[proto].metrics) {
-        for (var j = 0; j < meta.competitors.length; j++) {
-          var cid = meta.competitors[j].id;
+        for (var j = 0; j < competitors.length; j++) {
+          var cid = competitors[j].id;
           var compObj = latest[proto].metrics[cid] ? latest[proto].metrics[cid][m.id] : null;
           if (isNonSkippedCell(compObj)) return true;
         }
@@ -574,17 +633,25 @@
     return active.length > 0 ? active : defs;
   }
 
-  function renderMatrixTable(proto, releases, visible, objId, meta, activeDefs, idxA, idxB) {
+  function renderMatrixTable(proto, releases, visible, objInfo, competitors, activeDefs, idxA, idxB) {
     if (visible.length === 0) {
       return '<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px">无匹配版本</div>';
     }
+    var objId = objInfo.id;
+    var baseBrand = primaryBrandName(objInfo);
     var latest = releases[releases.length - 1];
-    var showComp = state.showCompetitors && meta.competitors.length > 0;
+    var showComp = state.showCompetitors && competitors.length > 0;
+    var totalDataCols = visible.length + (showComp ? competitors.length : 0);
     var hasAB = idxA !== null && idxB !== null;
     var abFocus = hasAB &&
       visible.some(function (item) { return item.origIdx === idxA; }) &&
       visible.some(function (item) { return item.origIdx === idxB; });
-    var html = '<div class="matrix-wrap"><table class="comparison-table"><thead><tr>' +
+    var colgroup = '<colgroup><col class="col-scene"><col class="col-metric">';
+    for (var ci = 0; ci < totalDataCols; ci++) {
+      colgroup += '<col class="col-data">';
+    }
+    colgroup += '</colgroup>';
+    var html = '<div class="matrix-wrap"><table class="comparison-table" style="--data-cols:' + totalDataCols + '">' + colgroup + '<thead><tr>' +
       '<th class="matrix-scene-cell">场景</th>' +
       '<th class="matrix-metric-cell">指标</th>';
 
@@ -611,13 +678,15 @@
     });
 
     if (showComp) {
-      meta.competitors.forEach(function (c, cIdx) {
+      competitors.forEach(function (c, cIdx) {
         var compHdrCls = [];
         if (cIdx === 0) compHdrCls.push('col-competitor');
         if (abFocus) compHdrCls.push('col-dim');
+        var compLabel = compactObjName(c.name);
         html += '<th class="' + compHdrCls.join(' ') + '"' + (abFocus ? '' : ' style="background:#F7FAFE"') + '>' +
-          '<div class="col-ver" style="font-family:var(--font-sans);font-size:12px">' + esc(compactObjName(c.name)) + '</div>' +
+          '<div class="col-comp-name" title="' + esc(compLabel) + '">' + esc(compLabel) + '</div>' +
           '<div class="col-date">' + esc(latest.version) + ' 同批</div>' +
+          '<div class="col-vs">vs ' + esc(baseBrand) + '</div>' +
         '</th>';
       });
     }
@@ -646,7 +715,7 @@
 
       html += '<tr class="' + rowClasses.join(' ') + '">' + sceneCellHtml + metricCellHtml;
 
-      var rowStats = abFocus ? null : computeRowStats(m, visible, latest, proto, objId, showComp ? meta.competitors : []);
+      var rowStats = abFocus ? null : computeRowStats(m, visible, latest, proto, objId, showComp ? competitors : []);
 
       visible.forEach(function (item) {
         var r = item.release, idx = item.origIdx;
@@ -683,7 +752,7 @@
 
       if (showComp) {
         var linxdLatest = latest[proto].metrics && latest[proto].metrics[objId] ? latest[proto].metrics[objId][m.id] : null;
-        meta.competitors.forEach(function (c, cIdx) {
+        competitors.forEach(function (c, cIdx) {
           var compObj = latest[proto].metrics && latest[proto].metrics[c.id] ? latest[proto].metrics[c.id][m.id] : null;
           var cls = ['data-cell'];
           var gapText = '';
@@ -695,7 +764,7 @@
             else cls.push('col-competitor-neutral');
             if (linxdLatest && linxdLatest.val !== null && linxdLatest.val !== undefined && compObj && compObj.val !== null && compObj.val !== undefined) {
               var gap = calcDelta(m, linxdLatest, compObj);
-              gapText = gap.text ? gap.text + ' vs 灵矽' : '';
+              gapText = gap.text || '';
             }
           }
           if (cIdx === 0) cls.push('col-competitor');
@@ -712,9 +781,9 @@
     return html;
   }
 
-  function renderTrendSection(proto, releases, objInfo, meta, defs) {
+  function renderTrendSection(proto, releases, objInfo, competitors, defs) {
     var sliceReleases = state.historyRange > 0 ? releases.slice(-state.historyRange) : releases;
-    var activeDefs = filterActiveMetricDefs(defs, sliceReleases, releases[releases.length - 1], proto, objInfo.id, meta, true);
+    var activeDefs = filterActiveMetricDefs(defs, sliceReleases, releases[releases.length - 1], proto, objInfo.id, competitors, true);
     var metricId = state.chartMetric[proto];
     var mDef = activeDefs.find(function (d) { return d.id === metricId; }) || activeDefs[0];
     if (!mDef) return '';
@@ -722,7 +791,7 @@
 
     var seriesList = [
       { id: objInfo.id, name: compactObjName(objInfo.name), color: objInfo.color || '#2457D6', dashed: false }
-    ].concat(meta.competitors.map(function (c) {
+    ].concat(competitors.map(function (c) {
       return { id: c.id, name: compactObjName(c.name), color: c.color || '#075B46', dashed: true };
     }));
 
@@ -1157,7 +1226,7 @@
       var primaryList = meta.primary.length ? meta.primary : meta.competitors;
       var objInfo = primaryList.find(function (o) { return o.id === state.primaryObj[proto]; }) || primaryList[0];
       if (!mDef || !objInfo) return;
-      var seriesList = [objInfo].concat(meta.competitors);
+      var seriesList = [objInfo].concat(selectCompetitors(meta, objInfo));
       var sliceReleases = state.historyRange > 0 ? releases.slice(-state.historyRange) : releases;
 
       chartWrap.querySelectorAll('[data-hover-idx]').forEach(function (rect) {

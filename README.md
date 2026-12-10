@@ -1,6 +1,6 @@
 # 基准测试报告
 
-最新：`v0.12.2`（2026-12-03） · [Xiaozhi](#xiaozhi) · [Realtime](#realtime) · [版本总览](#版本总览)
+最新：`v0.12.5`（2026-12-08） · [Xiaozhi](#xiaozhi) · [Realtime](#realtime) · [版本总览](#版本总览)
 
 ## Xiaozhi
 
@@ -51,65 +51,65 @@
 
 ## Realtime
 
-`v0.12.2`（较 `v0.12.1`） · [xrobotd#3430](https://github.com/qbox/xrobotd/issues/3430) · [完整报告](https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report)
+`v0.12.5`（较 `v0.12.2`） · [xrobotd#3457](https://github.com/qbox/xrobotd/issues/3457) · [完整报告](https://e-bench.qiniu.io/benchmarks/37c9ddcb-fbf3-52be-a079-49b563ad4ce2/report)
 
 | 指标 | 灵矽 WS | 灵矽 WebRTC | 千问 WS | 千问 WebRTC | 豆包 WS |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 场景可用率 | 100% | 100% | 100% | 100% | 96.3% |
-| 连接延迟 | 144 ms (+21ms) | 340 ms (-2ms) | 56 ms | 319 ms | 164 ms |
-| TTFT | 232 ms (🟢 -60ms) | 332 ms (+24ms) | 209 ms | 230 ms | N/A |
-| 端到端首音 | 1521 ms (+14ms) | 2125 ms (+27ms) | 908 ms | 1311 ms | 1352 ms |
-| ↳ TTFA | 816 ms (+16ms) | 1287 ms (+26ms) | 376 ms | 465 ms | 561 ms |
+| 场景可用率 | 100% | 100% | 100% | 100% | 100% |
+| 连接延迟 | 123 ms (-21ms) | 338 ms (-2ms) | 68 ms | 351 ms | 149 ms |
+| TTFT | 237 ms (+5ms) | 215 ms (🟢 -117ms) | 210 ms | 233 ms | N/A |
+| 端到端首音 | 1501 ms (-20ms) | 2224 ms (+99ms) | 895 ms | 1276 ms | 1316 ms |
+| ↳ TTFA | 797 ms (-19ms) | 1387 ms (+100ms) | 367 ms | 436 ms | 540 ms |
 | ↳ 接话率 | 100% | 100% | 100% | 100% | 100% |
-| 打断延迟 | 96 ms | 165 ms (-2ms) | 261 ms | 727 ms | 1008 ms |
-| ↳ 打断成功率 | 100% | 100% | 100% | 100% | 66.7% |
+| 打断延迟 | 94 ms (-2ms) | 168 ms (+3ms) | 259 ms | 720 ms | 938 ms |
+| ↳ 打断成功率 | 100% | 100% | 100% | 100% | 100% |
 | 停顿 · 抢话率 | 0% | 0% | 0% | 0% | 0% |
 | 附和 · 误停止率 | 100% | 100% | 100% | 0% | 0% |
-| 背景人声 · 误打断率 | 100% | 100% | 100% | 33.3% | 0% |
+| 背景人声 · 误打断率 | 100% | 100% | 33.3% | 0% | 0% |
 | ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% |
 | 背景噪声 · 误打断率 | 0% | 0% | 0% | 0% | 0% |
 | ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% |
 
 <details>
-<summary>历史版本明细（最近 5 版）</summary>
+<summary>历史版本明细（最近 6 版）</summary>
 
 #### 灵矽 WS
 
-| 指标 | [`v0.11.99`](https://e-bench.qiniu.io/benchmarks/a5d3b75a-5616-50e6-bc56-18b456e29cee/report) | [`v0.11.100`](https://e-bench.qiniu.io/benchmarks/26225142-3963-5ae7-9cfe-82a3322307ad/report) | [`v0.12.0`](https://e-bench.qiniu.io/benchmarks/d18f0740-8b42-5385-8095-d2662471fd66/report) | [`v0.12.1`](https://e-bench.qiniu.io/benchmarks/aacd73c8-fca2-59a0-945c-34e3bef24a02/report) | [`v0.12.2`](https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 场景可用率 | 100% | 100% | 100% | 100% | 100% |
-| 连接延迟 | 112 ms | 133 ms | 141 ms | 123 ms | 144 ms |
-| TTFT | 289 ms | 360 ms | 589 ms | 292 ms | 232 ms |
-| 端到端首音 | 1452 ms | 2529 ms | 1596 ms | 1507 ms | 1521 ms |
-| ↳ TTFA | 745 ms | 1823 ms | 891 ms | 800 ms | 816 ms |
-| ↳ 接话率 | 100% | 100% | 100% | 100% | 100% |
-| 打断延迟 | 96 ms | 96 ms | 94 ms | 96 ms | 96 ms |
-| ↳ 打断成功率 | 100% | 100% | 100% | 100% | 100% |
-| 停顿 · 抢话率 | 0% | 0% | 0% | 0% | 0% |
-| 附和 · 误停止率 | 100% | 100% | 100% | 100% | 100% |
-| 背景人声 · 误打断率 | 100% | 100% | 100% | 100% | 100% |
-| ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% |
-| 背景噪声 · 误打断率 | 0% | 0% | 0% | 0% | 0% |
-| ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% |
+| 指标 | [`v0.11.99`](https://e-bench.qiniu.io/benchmarks/a5d3b75a-5616-50e6-bc56-18b456e29cee/report) | [`v0.11.100`](https://e-bench.qiniu.io/benchmarks/26225142-3963-5ae7-9cfe-82a3322307ad/report) | [`v0.12.0`](https://e-bench.qiniu.io/benchmarks/d18f0740-8b42-5385-8095-d2662471fd66/report) | [`v0.12.1`](https://e-bench.qiniu.io/benchmarks/aacd73c8-fca2-59a0-945c-34e3bef24a02/report) | [`v0.12.2`](https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report) | [`v0.12.5`](https://e-bench.qiniu.io/benchmarks/37c9ddcb-fbf3-52be-a079-49b563ad4ce2/report) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 场景可用率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| 连接延迟 | 112 ms | 133 ms | 141 ms | 123 ms | 144 ms | 123 ms |
+| TTFT | 289 ms | 360 ms | 589 ms | 292 ms | 232 ms | 237 ms |
+| 端到端首音 | 1452 ms | 2529 ms | 1596 ms | 1507 ms | 1521 ms | 1501 ms |
+| ↳ TTFA | 745 ms | 1823 ms | 891 ms | 800 ms | 816 ms | 797 ms |
+| ↳ 接话率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| 打断延迟 | 96 ms | 96 ms | 94 ms | 96 ms | 96 ms | 94 ms |
+| ↳ 打断成功率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| 停顿 · 抢话率 | 0% | 0% | 0% | 0% | 0% | 0% |
+| 附和 · 误停止率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| 背景人声 · 误打断率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% | 0% |
+| 背景噪声 · 误打断率 | 0% | 0% | 0% | 0% | 0% | 0% |
+| ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% | 0% |
 
 #### 灵矽 WebRTC
 
-| 指标 | [`v0.11.99`](https://e-bench.qiniu.io/benchmarks/a5d3b75a-5616-50e6-bc56-18b456e29cee/report) | [`v0.11.100`](https://e-bench.qiniu.io/benchmarks/26225142-3963-5ae7-9cfe-82a3322307ad/report) | [`v0.12.0`](https://e-bench.qiniu.io/benchmarks/d18f0740-8b42-5385-8095-d2662471fd66/report) | [`v0.12.1`](https://e-bench.qiniu.io/benchmarks/aacd73c8-fca2-59a0-945c-34e3bef24a02/report) | [`v0.12.2`](https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 场景可用率 | 100% | 96.7% | 100% | 100% | 100% |
-| 连接延迟 | 338 ms | 337 ms | 338 ms | 342 ms | 340 ms |
-| TTFT | 314 ms | 252 ms | 341 ms | 308 ms | 332 ms |
-| 端到端首音 | 1972 ms | 2122 ms | 1993 ms | 2098 ms | 2125 ms |
-| ↳ TTFA | 1140 ms | 1287 ms | 1154 ms | 1261 ms | 1287 ms |
-| ↳ 接话率 | 100% | 100% | 100% | 100% | 100% |
-| 打断延迟 | 169 ms | 168 ms | 164 ms | 167 ms | 165 ms |
-| ↳ 打断成功率 | 100% | 100% | 100% | 100% | 100% |
-| 停顿 · 抢话率 | 0% | 0% | 0% | 0% | 0% |
-| 附和 · 误停止率 | 100% | 100% | 100% | 100% | 100% |
-| 背景人声 · 误打断率 | 100% | 100% | 100% | 100% | 100% |
-| ↳ 误回复率 | 0% | 16.7% | 0% | 0% | 0% |
-| 背景噪声 · 误打断率 | 0% | 0% | 0% | 0% | 0% |
-| ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% |
+| 指标 | [`v0.11.99`](https://e-bench.qiniu.io/benchmarks/a5d3b75a-5616-50e6-bc56-18b456e29cee/report) | [`v0.11.100`](https://e-bench.qiniu.io/benchmarks/26225142-3963-5ae7-9cfe-82a3322307ad/report) | [`v0.12.0`](https://e-bench.qiniu.io/benchmarks/d18f0740-8b42-5385-8095-d2662471fd66/report) | [`v0.12.1`](https://e-bench.qiniu.io/benchmarks/aacd73c8-fca2-59a0-945c-34e3bef24a02/report) | [`v0.12.2`](https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report) | [`v0.12.5`](https://e-bench.qiniu.io/benchmarks/37c9ddcb-fbf3-52be-a079-49b563ad4ce2/report) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 场景可用率 | 100% | 96.7% | 100% | 100% | 100% | 100% |
+| 连接延迟 | 338 ms | 337 ms | 338 ms | 342 ms | 340 ms | 338 ms |
+| TTFT | 314 ms | 252 ms | 341 ms | 308 ms | 332 ms | 215 ms |
+| 端到端首音 | 1972 ms | 2122 ms | 1993 ms | 2098 ms | 2125 ms | 2224 ms |
+| ↳ TTFA | 1140 ms | 1287 ms | 1154 ms | 1261 ms | 1287 ms | 1387 ms |
+| ↳ 接话率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| 打断延迟 | 169 ms | 168 ms | 164 ms | 167 ms | 165 ms | 168 ms |
+| ↳ 打断成功率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| 停顿 · 抢话率 | 0% | 0% | 0% | 0% | 0% | 0% |
+| 附和 · 误停止率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| 背景人声 · 误打断率 | 100% | 100% | 100% | 100% | 100% | 100% |
+| ↳ 误回复率 | 0% | 16.7% | 0% | 0% | 0% | 0% |
+| 背景噪声 · 误打断率 | 0% | 0% | 0% | 0% | 0% | 0% |
+| ↳ 误回复率 | 0% | 0% | 0% | 0% | 0% | 0% |
 
 </details>
 
@@ -121,6 +121,7 @@
 
 | 版本 | 日期 | Xiaozhi 首音 (WS) | Realtime 首音 (WS / WebRTC) | 报告 |
 | --- | --- | ---: | ---: | --- |
+| `v0.12.5` ([#3457](https://github.com/qbox/xrobotd/issues/3457)) | 2026-12-08 | — | 1501 / 2224 ms | [Realtime](https://e-bench.qiniu.io/benchmarks/37c9ddcb-fbf3-52be-a079-49b563ad4ce2/report) |
 | `v0.12.2` ([#3430](https://github.com/qbox/xrobotd/issues/3430)) | 2026-12-03 | 1514 ms | 1521 / 2125 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/787ab64e-f3be-56e9-a57c-e4e1236c948d/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/be2ccfa2-bd02-53d2-a6d8-92bc14945455/report) |
 | `v0.12.1` ([#3422](https://github.com/qbox/xrobotd/issues/3422)) | 2026-12-02 | 1479 ms | 1507 / 2098 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/38d8fad7-6ff6-5b42-958a-1d4dbb3a8d32/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/aacd73c8-fca2-59a0-945c-34e3bef24a02/report) |
 | `v0.12.0` ([#3404](https://github.com/qbox/xrobotd/issues/3404)) | 2026-12-02 | 1311 ms | 1596 / 1993 ms | [Xiaozhi](https://e-bench.qiniu.io/benchmarks/19a738b0-ded9-58a5-9a9f-724517ffaa4c/report) · [Realtime](https://e-bench.qiniu.io/benchmarks/d18f0740-8b42-5385-8095-d2662471fd66/report) |
@@ -129,4 +130,4 @@
 
 ---
 
-<sub>🟢/🔴 表示较上版显著变化（延迟 ≥10% 且超阈值，可用率 ≥1pp，其余比率 ≥5pp） · 环境：`production` · 共 `5` 个发布版本 · 更新于 `2026-12-10 17:12:16 UTC+8` · Raw JSON：[index](data/index.json) / [xiaozhi](data/xiaozhi.json) / [realtime](data/realtime.json)</sub>
+<sub>🟢/🔴 表示较上版显著变化（延迟 ≥10% 且超阈值，可用率 ≥1pp，其余比率 ≥5pp） · 环境：`production` · 共 `6` 个发布版本 · 更新于 `2026-12-10 17:37:58 UTC+8` · Raw JSON：[index](data/index.json) / [xiaozhi](data/xiaozhi.json) / [realtime](data/realtime.json)</sub>
