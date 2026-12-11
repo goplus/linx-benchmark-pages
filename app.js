@@ -209,7 +209,7 @@
     return val === 0 ? 'good' : 'warn';
   }
 
-  // 延迟类基准有意取当前可见分页与同批竞品（页内局部基准），保证同屏并排比较无跨列倒挂。
+  // 延迟类底色取当前可见分页与同批竞品的页内局部基准（保证同屏无跨列倒挂）；非最新历史列与竞品列的 +/- 副文统一相对全局最新版本计算。
   function computeRowStats(mDef, visible, latest, proto, objId, competitors) {
     if (mDef.unit !== 'ms') return null;
     var validCount = 0;
@@ -557,6 +557,20 @@
     var showComp = state.showCompetitors && activeCompetitors.length > 0;
     var matrixDefs = defs.filter(function (d) { return d.matrix !== false; });
     var activeDefs = filterActiveMetricDefs(matrixDefs, visible, latest, proto, objId, activeCompetitors, showComp);
+    var latestIdx = releases.length - 1;
+    var abFocus = idxA !== null && idxB !== null &&
+      visible.some(function (item) { return item.origIdx === idxA; }) &&
+      visible.some(function (item) { return item.origIdx === idxB; });
+    // visible 为空时（无匹配版本）同样隐藏，避免空表旁残留口径说明行。
+    var hasLatestDelta = visible.length > 0 && !abFocus && (
+      showComp || visible.some(function (item) { return item.origIdx !== latestIdx; })
+    );
+    var matrixNoteText = abFocus
+      ? 'A/B 对比：B 列底色与 +/- 差值均相对 A 列。'
+      : (hasLatestDelta ? '底色按当前行统一评级；各列 +/- 差值均相对最新版本。' : '');
+    var matrixNoteHtml = matrixNoteText
+      ? '<p class="matrix-note">' + matrixNoteText + '</p>'
+      : '';
 
     html += renderABSummaryBar(proto, releases, objId, activeDefs, idxA, idxB);
 
@@ -565,7 +579,8 @@
         '<div><p class="eyebrow">Table 1</p><h2>关键指标</h2></div>' +
         '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
       '</div>' +
-      renderMatrixTable(proto, releases, visible, objInfo, activeCompetitors, activeDefs, idxA, idxB) +
+      matrixNoteHtml +
+      renderMatrixTable(proto, releases, visible, objInfo, activeCompetitors, activeDefs, idxA, idxB, abFocus) +
     '</section>';
 
     html += renderTrendSection(proto, releases, objInfo, activeCompetitors, defs);
@@ -638,19 +653,16 @@
     return active.length > 0 ? active : defs;
   }
 
-  function renderMatrixTable(proto, releases, visible, objInfo, competitors, activeDefs, idxA, idxB) {
+  function renderMatrixTable(proto, releases, visible, objInfo, competitors, activeDefs, idxA, idxB, abFocus) {
     if (visible.length === 0) {
       return '<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px">无匹配版本</div>';
     }
     var objId = objInfo.id;
     var baseBrand = primaryBrandName(objInfo);
-    var latest = releases[releases.length - 1];
+    var latestIdx = releases.length - 1;
+    var latest = releases[latestIdx];
     var showComp = state.showCompetitors && competitors.length > 0;
     var totalDataCols = visible.length + (showComp ? competitors.length : 0);
-    var hasAB = idxA !== null && idxB !== null;
-    var abFocus = hasAB &&
-      visible.some(function (item) { return item.origIdx === idxA; }) &&
-      visible.some(function (item) { return item.origIdx === idxB; });
     var colgroup = '<colgroup><col class="col-scene"><col class="col-metric">';
     for (var ci = 0; ci < totalDataCols; ci++) {
       colgroup += '<col class="col-data">';
@@ -721,6 +733,8 @@
       html += '<tr class="' + rowClasses.join(' ') + '">' + sceneCellHtml + metricCellHtml;
 
       var rowStats = abFocus ? null : computeRowStats(m, visible, latest, proto, objId, showComp ? competitors : []);
+      var linxdLatest = latest[proto].metrics && latest[proto].metrics[objId] ? latest[proto].metrics[objId][m.id] : null;
+      var hasLatestVal = !!(linxdLatest && linxdLatest.val !== null && linxdLatest.val !== undefined);
 
       visible.forEach(function (item) {
         var r = item.release, idx = item.origIdx;
@@ -740,6 +754,10 @@
           }
         } else {
           tone = cellToneClass(m, cObj, rowStats);
+          if (idx !== latestIdx && hasLatestVal && cObj && cObj.val !== null && cObj.val !== undefined) {
+            var diffLatest = calcDelta(m, linxdLatest, cObj);
+            subText = diffLatest.text || '';
+          }
         }
         var cls = ['data-cell'];
         if (abFocus && idx !== idxA && idx !== idxB) {
@@ -756,7 +774,6 @@
       });
 
       if (showComp) {
-        var linxdLatest = latest[proto].metrics && latest[proto].metrics[objId] ? latest[proto].metrics[objId][m.id] : null;
         competitors.forEach(function (c, cIdx) {
           var compObj = latest[proto].metrics && latest[proto].metrics[c.id] ? latest[proto].metrics[c.id][m.id] : null;
           var cls = ['data-cell'];
@@ -767,13 +784,13 @@
             var compTone = cellToneClass(m, compObj, rowStats);
             if (compTone) cls.push(compTone);
             else cls.push('col-competitor-neutral');
-            if (linxdLatest && linxdLatest.val !== null && linxdLatest.val !== undefined && compObj && compObj.val !== null && compObj.val !== undefined) {
+            if (hasLatestVal && compObj && compObj.val !== null && compObj.val !== undefined) {
               var gap = calcDelta(m, linxdLatest, compObj);
               gapText = gap.text || '';
             }
           }
           if (cIdx === 0) cls.push('col-competitor');
-          html += '<td class="' + cls.join(' ') + '" data-cell="' + esc(proto + ':' + (releases.length - 1) + ':' + c.id + ':' + m.id) + '">' +
+          html += '<td class="' + cls.join(' ') + '" data-cell="' + esc(proto + ':' + latestIdx + ':' + c.id + ':' + m.id) + '">' +
             '<div class="cell-val">' + esc(formatVal(compObj, m.unit)) + '</div>' +
             (gapText ? '<div class="cell-sub">' + esc(gapText) + '</div>' : '') +
           '</td>';
