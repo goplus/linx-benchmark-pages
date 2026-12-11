@@ -53,6 +53,9 @@
   --scene-col-w: 88px;
   --metric-col-w: 120px;
   --data-col-w: 130px;
+  /* 矩阵行最小高度（覆盖主值+副文两行、padding 与 scene-start 3px 顶边框，并预留最小字号 12px 余量） */
+  --matrix-row-h: 54px;
+  --matrix-sub-row-h: 48px;
 }
 
 /* ==========================================================================
@@ -607,9 +610,11 @@ thead th.col-competitor, td.col-competitor-neutral { background: #F7FAFE; }
 }
 
 .data-cell {
+  height: var(--matrix-row-h);
   cursor: pointer;
   text-align: right;
 }
+.metric-row-sub .data-cell { height: var(--matrix-sub-row-h); }
 .data-cell:hover { filter: brightness(0.97); }
 .cell-tone-good { background: var(--heat-good); }
 .cell-tone-bad { background: var(--heat-bad); }

@@ -562,12 +562,12 @@
       visible.some(function (item) { return item.origIdx === idxA; }) &&
       visible.some(function (item) { return item.origIdx === idxB; });
     // visible 为空时（无匹配版本）同样隐藏，避免空表旁残留口径说明行。
-    var hasLatestDelta = visible.length > 0 && !abFocus && (
+    var hasCompareColumns = visible.length > 0 && (
       showComp || visible.some(function (item) { return item.origIdx !== latestIdx; })
     );
     var matrixNoteText = abFocus
-      ? 'A/B 对比：B 列底色与 +/- 差值均相对 A 列。'
-      : (hasLatestDelta ? '底色按当前行统一评级；各列 +/- 差值均相对最新版本。' : '');
+      ? 'B 列分档与 +/- 差值均相对 A 列。'
+      : (hasCompareColumns ? '延迟指标相对行内最优分档，比率指标按绝对阈值；+/- 差值均相对最新版本。' : '');
     var matrixNoteHtml = matrixNoteText
       ? '<p class="matrix-note">' + matrixNoteText + '</p>'
       : '';
