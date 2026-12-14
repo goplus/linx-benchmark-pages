@@ -1,6 +1,6 @@
 {
   "schema_version": "benchmark-pages-v1",
-  "generated_at": "2026-12-13T12:34:25Z",
+  "generated_at": "2026-12-14T11:47:17Z",
   "environment": "production",
   "protocol": "realtime",
   "metric_defs": [
@@ -179,7 +179,7 @@
         "model": "linx-qwen-flash-realtime",
         "vendor": "linxd",
         "protocol": "rtc",
-        "color": "#0E7490"
+        "color": "#D97706"
       }
     ],
     "competitors": [
@@ -189,7 +189,7 @@
         "model": "qwen3.5-omni-flash-realtime",
         "vendor": "qwen",
         "protocol": "ws",
-        "color": "#075B46"
+        "color": "#059669"
       },
       {
         "id": "qwen_rtc",
@@ -197,7 +197,7 @@
         "model": "qwen3.5-omni-flash-realtime",
         "vendor": "qwen",
         "protocol": "rtc",
-        "color": "#B45309"
+        "color": "#7C3AED"
       },
       {
         "id": "doubao_ws",
@@ -205,7 +205,7 @@
         "model": "doubao-seeduplex-3.0",
         "vendor": "doubao",
         "protocol": "ws",
-        "color": "#982737"
+        "color": "#BE123C"
       }
     ]
   },

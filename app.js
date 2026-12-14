@@ -851,7 +851,7 @@
     var seriesList = [
       { id: objInfo.id, name: String(objInfo.name || ''), color: objInfo.color || '#2457D6', dashed: false }
     ].concat(competitors.map(function (c) {
-      return { id: c.id, name: String(c.name || ''), color: c.color || '#075B46', dashed: true };
+      return { id: c.id, name: String(c.name || ''), color: c.color || '#D97706', dashed: true };
     }));
 
     var metricOptions = activeDefs.map(function (d) {

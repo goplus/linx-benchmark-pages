@@ -1,6 +1,6 @@
 {
   "schema_version": "benchmark-pages-v1",
-  "generated_at": "2026-12-13T12:34:25Z",
+  "generated_at": "2026-12-14T11:47:17Z",
   "environment": "production",
   "protocol": "xiaozhi",
   "metric_defs": [
@@ -181,7 +181,7 @@
         "model": "",
         "vendor": "xzme",
         "protocol": "ws",
-        "color": "#0E7490"
+        "color": "#D97706"
       },
       {
         "id": "xzme_mqtt",
@@ -189,7 +189,7 @@
         "model": "",
         "vendor": "xzme",
         "protocol": "mqtt",
-        "color": "#075B46"
+        "color": "#059669"
       }
     ]
   },

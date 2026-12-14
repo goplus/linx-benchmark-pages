@@ -3,13 +3,13 @@
   <text x="20" y="28" fill="#10233F" font-size="14" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">Realtime · 端到端首音</text>
   <line x1="20.0" y1="48.0" x2="38.0" y2="48.0" stroke="#2457D6" stroke-width="2.5"/>
   <text x="44.0" y="52.0" fill="#475569" font-size="11" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">灵矽 WebSocket</text>
-  <line x1="149.0" y1="48.0" x2="167.0" y2="48.0" stroke="#0E7490" stroke-width="2.5"/>
+  <line x1="149.0" y1="48.0" x2="167.0" y2="48.0" stroke="#D97706" stroke-width="2.5"/>
   <text x="173.0" y="52.0" fill="#475569" font-size="11" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">灵矽 WebRTC</text>
-  <line x1="257.6" y1="48.0" x2="275.6" y2="48.0" stroke="#075B46" stroke-width="2" stroke-dasharray="5 3"/>
+  <line x1="257.6" y1="48.0" x2="275.6" y2="48.0" stroke="#059669" stroke-width="2" stroke-dasharray="5 3"/>
   <text x="281.6" y="52.0" fill="#475569" font-size="11" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">千问 WebSocket</text>
-  <line x1="386.6" y1="48.0" x2="404.6" y2="48.0" stroke="#B45309" stroke-width="2" stroke-dasharray="5 3"/>
+  <line x1="386.6" y1="48.0" x2="404.6" y2="48.0" stroke="#7C3AED" stroke-width="2" stroke-dasharray="5 3"/>
   <text x="410.6" y="52.0" fill="#475569" font-size="11" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">千问 WebRTC</text>
-  <line x1="495.2" y1="48.0" x2="513.2" y2="48.0" stroke="#982737" stroke-width="2" stroke-dasharray="5 3"/>
+  <line x1="495.2" y1="48.0" x2="513.2" y2="48.0" stroke="#BE123C" stroke-width="2" stroke-dasharray="5 3"/>
   <text x="519.2" y="52.0" fill="#475569" font-size="11" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif">豆包 WebSocket</text>
   <line x1="64" y1="234.0" x2="876" y2="234.0" stroke="#E6EDF6" stroke-width="1"/>
   <text x="54" y="238.0" text-anchor="end" fill="#64748B" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">500ms</text>
@@ -39,33 +39,33 @@
   <text x="760.0" y="272" text-anchor="middle" fill="#64748B" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">12-09</text>
   <text x="876.0" y="258" text-anchor="middle" fill="#10233F" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">v0.12.8</text>
   <text x="876.0" y="272" text-anchor="middle" fill="#64748B" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">12-11</text>
-  <polyline fill="none" stroke="#075B46" stroke-width="2" stroke-dasharray="6 4" points="64.0,207.7 180.0,207.0 296.0,207.6 412.0,207.7 528.0,206.9 644.0,206.1 760.0,208.8 876.0,207.6"/>
-  <circle cx="64.0" cy="207.7" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <circle cx="180.0" cy="207.0" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <circle cx="296.0" cy="207.6" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <circle cx="412.0" cy="207.7" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <circle cx="528.0" cy="206.9" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <circle cx="644.0" cy="206.1" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <circle cx="760.0" cy="208.8" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <circle cx="876.0" cy="207.6" r="3.5" fill="#FFFFFF" stroke="#075B46" stroke-width="2"/>
-  <polyline fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="6 4" points="64.0,180.7 180.0,180.1 296.0,179.0 412.0,181.7 528.0,180.1 644.0,181.2 760.0,181.9 876.0,181.5"/>
-  <circle cx="64.0" cy="180.7" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <circle cx="180.0" cy="180.1" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <circle cx="296.0" cy="179.0" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <circle cx="412.0" cy="181.7" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <circle cx="528.0" cy="180.1" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <circle cx="644.0" cy="181.2" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <circle cx="760.0" cy="181.9" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <circle cx="876.0" cy="181.5" r="3.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
-  <polyline fill="none" stroke="#982737" stroke-width="2" stroke-dasharray="6 4" points="64.0,193.6 180.0,186.4 296.0,191.0 412.0,188.1 528.0,177.4 644.0,187.7 760.0,173.3 876.0,179.0"/>
-  <circle cx="64.0" cy="193.6" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
-  <circle cx="180.0" cy="186.4" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
-  <circle cx="296.0" cy="191.0" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
-  <circle cx="412.0" cy="188.1" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
-  <circle cx="528.0" cy="177.4" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
-  <circle cx="644.0" cy="187.7" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
-  <circle cx="760.0" cy="173.3" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
-  <circle cx="876.0" cy="179.0" r="3.5" fill="#FFFFFF" stroke="#982737" stroke-width="2"/>
+  <polyline fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="6 4" points="64.0,207.7 180.0,207.0 296.0,207.6 412.0,207.7 528.0,206.9 644.0,206.1 760.0,208.8 876.0,207.6"/>
+  <circle cx="64.0" cy="207.7" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <circle cx="180.0" cy="207.0" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <circle cx="296.0" cy="207.6" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <circle cx="412.0" cy="207.7" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <circle cx="528.0" cy="206.9" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <circle cx="644.0" cy="206.1" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <circle cx="760.0" cy="208.8" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <circle cx="876.0" cy="207.6" r="3.5" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <polyline fill="none" stroke="#7C3AED" stroke-width="2" stroke-dasharray="6 4" points="64.0,180.7 180.0,180.1 296.0,179.0 412.0,181.7 528.0,180.1 644.0,181.2 760.0,181.9 876.0,181.5"/>
+  <circle cx="64.0" cy="180.7" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <circle cx="180.0" cy="180.1" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <circle cx="296.0" cy="179.0" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <circle cx="412.0" cy="181.7" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <circle cx="528.0" cy="180.1" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <circle cx="644.0" cy="181.2" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <circle cx="760.0" cy="181.9" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <circle cx="876.0" cy="181.5" r="3.5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+  <polyline fill="none" stroke="#BE123C" stroke-width="2" stroke-dasharray="6 4" points="64.0,193.6 180.0,186.4 296.0,191.0 412.0,188.1 528.0,177.4 644.0,187.7 760.0,173.3 876.0,179.0"/>
+  <circle cx="64.0" cy="193.6" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+  <circle cx="180.0" cy="186.4" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+  <circle cx="296.0" cy="191.0" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+  <circle cx="412.0" cy="188.1" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+  <circle cx="528.0" cy="177.4" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+  <circle cx="644.0" cy="187.7" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+  <circle cx="760.0" cy="173.3" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
+  <circle cx="876.0" cy="179.0" r="3.5" fill="#FFFFFF" stroke="#BE123C" stroke-width="2"/>
   <polyline fill="none" stroke="#2457D6" stroke-width="2.5" points="64.0,170.8 180.0,99.3 296.0,161.2 412.0,167.1 528.0,166.2 644.0,170.2 760.0,138.9 876.0,163.7"/>
   <circle cx="64.0" cy="170.8" r="4.5" fill="#FFFFFF" stroke="#2457D6" stroke-width="2.5"/>
   <circle cx="180.0" cy="99.3" r="4.5" fill="#FFFFFF" stroke="#2457D6" stroke-width="2.5"/>
@@ -75,29 +75,29 @@
   <circle cx="644.0" cy="170.2" r="4.5" fill="#FFFFFF" stroke="#2457D6" stroke-width="2.5"/>
   <circle cx="760.0" cy="138.9" r="4.5" fill="#FFFFFF" stroke="#2457D6" stroke-width="2.5"/>
   <circle cx="876.0" cy="163.7" r="4.5" fill="#FFFFFF" stroke="#2457D6" stroke-width="2.5"/>
-  <polyline fill="none" stroke="#0E7490" stroke-width="2.5" points="64.0,136.3 180.0,126.3 296.0,134.9 412.0,127.9 528.0,126.1 644.0,127.6 760.0,122.8 876.0,132.3"/>
-  <circle cx="64.0" cy="136.3" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <circle cx="180.0" cy="126.3" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <circle cx="296.0" cy="134.9" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <circle cx="412.0" cy="127.9" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <circle cx="528.0" cy="126.1" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <circle cx="644.0" cy="127.6" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <circle cx="760.0" cy="122.8" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <circle cx="876.0" cy="132.3" r="4.5" fill="#FFFFFF" stroke="#0E7490" stroke-width="2.5"/>
-  <text x="64.0" y="126.3" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1972</text>
+  <polyline fill="none" stroke="#D97706" stroke-width="2.5" points="64.0,136.3 180.0,126.3 296.0,134.9 412.0,127.9 528.0,126.1 644.0,127.6 760.0,122.8 876.0,132.3"/>
+  <circle cx="64.0" cy="136.3" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="180.0" cy="126.3" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="296.0" cy="134.9" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="412.0" cy="127.9" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="528.0" cy="126.1" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="644.0" cy="127.6" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="760.0" cy="122.8" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <circle cx="876.0" cy="132.3" r="4.5" fill="#FFFFFF" stroke="#D97706" stroke-width="2.5"/>
+  <text x="64.0" y="126.3" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1972</text>
   <text x="64.0" y="187.8" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1452</text>
   <text x="180.0" y="89.3" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2529</text>
-  <text x="180.0" y="143.3" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2122</text>
-  <text x="296.0" y="124.9" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1993</text>
+  <text x="180.0" y="143.3" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2122</text>
+  <text x="296.0" y="124.9" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1993</text>
   <text x="296.0" y="178.2" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1596</text>
-  <text x="412.0" y="117.9" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2098</text>
+  <text x="412.0" y="117.9" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2098</text>
   <text x="412.0" y="184.1" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1507</text>
-  <text x="528.0" y="116.1" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2125</text>
+  <text x="528.0" y="116.1" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2125</text>
   <text x="528.0" y="183.2" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1521</text>
-  <text x="644.0" y="117.6" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2102</text>
+  <text x="644.0" y="117.6" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2102</text>
   <text x="644.0" y="187.2" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1461</text>
-  <text x="760.0" y="112.8" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2174</text>
+  <text x="760.0" y="112.8" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2174</text>
   <text x="760.0" y="155.9" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1932</text>
-  <text x="876.0" y="122.3" text-anchor="middle" fill="#0E7490" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2032</text>
+  <text x="876.0" y="122.3" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">2032</text>
   <text x="876.0" y="180.7" text-anchor="middle" fill="#2457D6" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">1558</text>
 </svg>
