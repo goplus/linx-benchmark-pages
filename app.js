@@ -6,7 +6,7 @@
   var METRIC_BARGE_E2E = 'barge_e2e_ms';
   var TOOLTIP_FALLBACK_WIDTH = 190;
   var XIAOZHI_LISTEN_MODES = { auto: true, realtime: true, manual: true };
-  var REALTIME_TURN_MODE_LABELS = { server_vad: '自动判停', auto: '自动判停', manual: '客户端提交' };
+  var REALTIME_TURN_MODE_LABELS = { server_vad: '自动判停', semantic_vad: '语义判停', auto: '自动判停', manual: '客户端提交' };
   var MIN_MULTI_TRANSPORT_COUNT = 2;
   var KNOWN_TRANSPORTS = { ws: 'ws', websocket: 'ws', rtc: 'rtc', webrtc: 'rtc', mqtt: 'mqtt' };
   var OVERVIEW_KPIS = {
