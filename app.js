@@ -2,7 +2,17 @@
   'use strict';
 
   var DATA_URL = 'data/index.json';
+  var DAILY_DATA_URL = 'data/daily.json';
   var PROTOCOL_ORDER = ['xiaozhi', 'realtime'];
+  var VIEW_RELEASE = 'release';
+  var VIEW_DAILY = 'daily';
+  var SLOT_ALL = 'all';
+  var SLOT_OFF_PEAK = 'off_peak';
+  var SLOT_PEAK = 'peak';
+  var SLOT_LABELS = { off_peak: '低峰', peak: '高峰' };
+  var DAILY_FAILED_STATUSES = { failed: true, cancelled: true, interrupted: true };
+  var DEFAULT_DAILY_DAYS = 7;
+  var DEFAULT_DAILY_PAGE_SIZE = 6;
   var METRIC_BARGE_E2E = 'barge_e2e_ms';
   var TOOLTIP_FALLBACK_WIDTH = 190;
   var XIAOZHI_LISTEN_MODES = { auto: true, realtime: true, manual: true };
@@ -15,8 +25,12 @@
   };
 
   var dataset = null;
+  var dailyDataset = null;
+  var dailyLoadState = 'idle'; // 'idle' | 'loading' | 'loaded' | 'failed'
+  var dailyLoadPromise = null;
   var state = {
     tab: 'xiaozhi',
+    view: VIEW_RELEASE,
     primaryObj: { xiaozhi: '', realtime: '' },
     showCompetitors: true,
     filterText: '',
@@ -24,6 +38,11 @@
     page: 1,
     historyRange: 0,
     ab: { xiaozhi: [null, null], realtime: [null, null] },
+    slotFilter: SLOT_ALL,
+    dailyDays: DEFAULT_DAILY_DAYS,
+    dailyPageSize: DEFAULT_DAILY_PAGE_SIZE,
+    dailyPage: 1,
+    dailyAb: { xiaozhi: [null, null], realtime: [null, null] },
     chartMetric: { xiaozhi: 'e2e_ms', realtime: 'e2e_ms' },
     hiddenSeries: {}
   };
@@ -58,8 +77,178 @@
   }
 
   function getMetricDefs(proto) {
-    if (!dataset || !dataset.metric_defs || !Array.isArray(dataset.metric_defs[proto])) return [];
-    return dataset.metric_defs[proto];
+    if (dataset && dataset.metric_defs && Array.isArray(dataset.metric_defs[proto])) {
+      return dataset.metric_defs[proto];
+    }
+    if (dailyDataset && dailyDataset.metric_defs && Array.isArray(dailyDataset.metric_defs[proto])) {
+      return dailyDataset.metric_defs[proto];
+    }
+    return [];
+  }
+
+  function getDailyObjectMeta(proto) {
+    if (dailyDataset && dailyDataset.objects && dailyDataset.objects[proto]) {
+      var dm = dailyDataset.objects[proto];
+      if ((dm.primary && dm.primary.length) || (dm.competitors && dm.competitors.length)) {
+        return dm;
+      }
+    }
+    return getObjectMeta(proto);
+  }
+
+  function getDailyMetricDefs(proto) {
+    if (dailyDataset && dailyDataset.metric_defs && Array.isArray(dailyDataset.metric_defs[proto])) {
+      return dailyDataset.metric_defs[proto];
+    }
+    return getMetricDefs(proto);
+  }
+
+  function isDailyFailedStatus(status) {
+    return !!DAILY_FAILED_STATUSES[String(status || '').toLowerCase()];
+  }
+
+  function getProtocolDailyRuns(proto) {
+    if (!dailyDataset || !Array.isArray(dailyDataset.runs)) return [];
+    return dailyDataset.runs.filter(function (r) { return !!(r && r[proto]); }).map(function (r) {
+      var slot = String(r.slot || '').trim();
+      var slotLabel = String(r.slot_label || SLOT_LABELS[slot] || slot);
+      var dateStr = String(r.date || '');
+      return {
+        date: dateStr,
+        slot: slot,
+        slotLabel: slotLabel,
+        scheduledTime: String(r.scheduled_time || ''),
+        timezone: String(r.timezone || 'Asia/Shanghai'),
+        label: (dateStr.length >= 10 ? dateStr.slice(5) : dateStr) + ' ' + slotLabel,
+        raw: r,
+        xiaozhi: r.xiaozhi,
+        realtime: r.realtime
+      };
+    });
+  }
+
+  function releaseTimeHint(build) {
+    if (!build || String(build).length < 12) return null;
+    var s = String(build);
+    var hh = parseInt(s.slice(8, 10), 10);
+    var mm = s.slice(10, 12);
+    if (isNaN(hh) || hh < 0 || hh > 23) return null;
+    var hm = (hh < 10 ? '0' : '') + hh + ':' + mm;
+    if (hh >= 19 && hh <= 22) return { time: hm, tag: '晚高峰', cls: 'slot-peak' };
+    if (hh < 9) return { time: hm, tag: '低峰', cls: 'slot-off-peak' };
+    return { time: hm, tag: '', cls: '' };
+  }
+
+  function pad2(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+
+  function formatUtc8DateTime(epochMs) {
+    var cst = new Date(epochMs + 8 * 3600 * 1000);
+    return {
+      date: cst.getUTCFullYear() + '-' + pad2(cst.getUTCMonth() + 1) + '-' + pad2(cst.getUTCDate()),
+      time: pad2(cst.getUTCHours()) + ':' + pad2(cst.getUTCMinutes())
+    };
+  }
+
+  function parseBuildDateTime(build) {
+    var raw = String(build || '').trim();
+    if (!/^\d{12,14}$/.test(raw)) return null;
+    var yyyy = parseInt(raw.slice(0, 4), 10);
+    var mo = parseInt(raw.slice(4, 6), 10);
+    var dd = parseInt(raw.slice(6, 8), 10);
+    var hh = parseInt(raw.slice(8, 10), 10);
+    var mm = parseInt(raw.slice(10, 12), 10);
+    if (mo < 1 || mo > 12 || dd < 1 || dd > 31 || hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+    return {
+      date: yyyy + '-' + pad2(mo) + '-' + pad2(dd),
+      time: pad2(hh) + ':' + pad2(mm)
+    };
+  }
+
+  function buildReleaseMarks(proto) {
+    var releases = getProtocolReleases(proto);
+    return releases.map(function (rel) {
+      var dt = null;
+      if (rel.closed_at) {
+        var parsed = Date.parse(rel.closed_at);
+        if (!isNaN(parsed)) dt = formatUtc8DateTime(parsed);
+      }
+      if (!dt && rel.build) {
+        dt = parseBuildDateTime(rel.build);
+      }
+      var dateStr = dt ? dt.date : String(rel.date || '').trim();
+      var hm = dt ? dt.time : '14:30';
+      return {
+        date: dateStr,
+        time: hm,
+        ts: dateStr ? (dateStr + 'T' + hm + ':00+08:00') : '',
+        version: rel.version,
+        issueNumber: rel.issue_number,
+        issueUrl: rel.issue_url || ''
+      };
+    }).filter(function (m) { return !!m.date; });
+  }
+
+  function runSlotEpochMs(r) {
+    if (!r || !r.date) return NaN;
+    var t = r.scheduledTime || (r.slot === SLOT_PEAK ? '21:15' : '08:15');
+    return Date.parse(r.date + 'T' + t + ':00+08:00');
+  }
+
+  function filterDailyRunsByDays(runs, days) {
+    if (!runs.length) return [];
+    if (!days || days <= 0) return runs.slice();
+    var anchorDate = '';
+    runs.forEach(function (r) {
+      if (r.date && r.date > anchorDate) anchorDate = r.date;
+    });
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(anchorDate);
+    if (!m) return runs.slice();
+    var cutoff = new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10) - (days - 1)));
+    var cutoffStr = cutoff.getUTCFullYear() + '-' + pad2(cutoff.getUTCMonth() + 1) + '-' + pad2(cutoff.getUTCDate());
+    return runs.filter(function (r) { return r.date >= cutoffStr; });
+  }
+
+  function revealDailyAbPair(rangeRuns, idxA, idxB) {
+    var filteredIndices = [];
+    rangeRuns.forEach(function (r, origIdx) {
+      if (state.slotFilter === SLOT_ALL || r.slot === state.slotFilter) {
+        filteredIndices.push(origIdx);
+      }
+    });
+    var posA = filteredIndices.indexOf(idxA);
+    var posB = filteredIndices.indexOf(idxB);
+    if (posA < 0 || posB < 0) {
+      state.dailyPage = 1;
+      return;
+    }
+    var total = filteredIndices.length;
+    var candidates = [state.dailyPageSize, 12, 0];
+    for (var ci = 0; ci < candidates.length; ci++) {
+      var sz = candidates[ci];
+      var eff = sz > 0 ? sz : Math.max(1, total);
+      var pageB = Math.floor((total - 1 - posB) / eff) + 1;
+      var start = Math.max(0, total - pageB * eff);
+      var end = total - (pageB - 1) * eff;
+      if (posA >= start && posA < end && posB >= start && posB < end) {
+        state.dailyPageSize = sz;
+        state.dailyPage = pageB;
+        return;
+      }
+    }
+    state.dailyPageSize = 0;
+    state.dailyPage = 1;
+  }
+
+  function latestValidDailyRun(runs, proto, slot) {
+    for (var i = runs.length - 1; i >= 0; i--) {
+      var r = runs[i];
+      if ((!slot || r.slot === slot) && r[proto] && !isDailyFailedStatus(r[proto].status)) {
+        return { run: r, idx: i };
+      }
+    }
+    return null;
   }
 
   function cellReason(cellObj) {
@@ -299,10 +488,15 @@
     PROTOCOL_ORDER.forEach(function (proto) {
       var meta = getObjectMeta(proto);
       var allObjs = meta.primary.concat(meta.competitors);
+      if (!allObjs.length) {
+        var dMeta = getDailyObjectMeta(proto);
+        allObjs = dMeta.primary.concat(dMeta.competitors);
+      }
       if (!state.primaryObj[proto] && allObjs.length > 0) {
         state.primaryObj[proto] = allObjs[0].id;
       }
       state.ab[proto] = [null, null];
+      state.dailyAb[proto] = [null, null];
     });
 
     try {
@@ -310,6 +504,12 @@
       var qTab = qs.get('tab');
       var hasExplicitTab = qTab === 'xiaozhi' || qTab === 'realtime' || qTab === 'overview';
       if (hasExplicitTab) state.tab = qTab;
+      var qView = qs.get('view');
+      if (qView === VIEW_DAILY || qView === VIEW_RELEASE) state.view = qView;
+      var qSlot = qs.get('slot');
+      if (qSlot === SLOT_ALL || qSlot === SLOT_OFF_PEAK || qSlot === SLOT_PEAK) state.slotFilter = qSlot;
+      var qDays = parseInt(qs.get('days'), 10);
+      if (qDays === 7 || qDays === 14 || qDays === 30) state.dailyDays = qDays;
       var qVer = qs.get('ver');
       if (qVer) {
         var matchedProtos = [];
@@ -484,10 +684,28 @@
     '</div>';
   }
 
+  function renderViewSwitchHtml() {
+    return '<div class="seg-inline">' +
+      '<button type="button" class="' + (state.view === VIEW_RELEASE ? 'active' : '') + '" data-view="release">发布版本</button>' +
+      '<button type="button" class="' + (state.view === VIEW_DAILY ? 'active' : '') + '" data-view="daily">每日趋势</button>' +
+    '</div>';
+  }
+
   function renderEvolution(proto) {
+    if (state.view === VIEW_DAILY) {
+      return renderDailyView(proto);
+    }
     var releases = getProtocolReleases(proto);
     if (releases.length === 0) {
-      return renderEmptyState('暂无 ' + (proto === 'xiaozhi' ? 'Xiaozhi' : 'Realtime') + ' 发布批次');
+      var canViewDaily = dailyLoadState !== 'failed' || getProtocolDailyRuns(proto).length > 0;
+      return '<div class="empty-panel">' +
+        '<h2>暂无 ' + (proto === 'xiaozhi' ? 'Xiaozhi' : 'Realtime') + ' 发布批次</h2>' +
+        '<p>在 GitHub Actions 运行基准测试或手动触发 Pages 同步后自动更新。</p>' +
+        '<div class="empty-actions">' +
+          (canViewDaily ? '<button type="button" class="tool-btn" data-view="daily">查看每日趋势</button>' : '') +
+          '<a class="btn-primary" href="https://github.com/qbox/linx-benchmark/actions" target="_blank" rel="noopener">GitHub Actions ↗</a>' +
+        '</div>' +
+      '</div>';
     }
 
     var meta = getObjectMeta(proto);
@@ -527,6 +745,7 @@
     var latestIssueHref = safeHref(latest.issue_url);
 
     var html = '<section class="environment-bar" aria-label="当前摘要">' +
+      '<div><span class="env-label">数据视角</span><div class="env-val-row">' + renderViewSwitchHtml() + '</div></div>' +
       '<div><span class="env-label">最新版本</span><span class="env-val"><span class="mono">' + esc(latest.version) + '</span>' + (latest.date ? ' · ' + esc(latest.date) : '') + (latestIssueHref ? ' · <a href="' + esc(latestIssueHref) + '" target="_blank" rel="noopener">#' + esc(latest.issue_number) + ' ↗</a>' : '') + '</span></div>' +
       '<div><span class="env-label">测试对象</span><div class="env-val-row">' + objSwitchHtml + '</div></div>' +
       '<div><span class="env-label">同批竞品</span><span class="env-val" title="' + esc(compNames) + '">' + esc(compNames) + '</span></div>' +
@@ -684,11 +903,14 @@
       var linkParts = [];
       if (issueHref) linkParts.push('<a href="' + esc(issueHref) + '" target="_blank" rel="noopener">#' + esc(r.issue_number) + '</a>');
       if (reportHref) linkParts.push('<a href="' + esc(reportHref) + '" target="_blank" rel="noopener">报告 ↗</a>');
+      var timeHint = releaseTimeHint(r.build);
+      var hintTag = (timeHint && timeHint.tag) ? '<span class="slot-badge ' + esc(timeHint.cls) + '">' + esc(timeHint.tag) + '</span>' : '';
 
       html += '<th class="' + cls.join(' ') + '">' +
         '<button type="button" class="col-release-btn" data-pick-ver="' + esc(proto + ':' + idx) + '" title="点击设为 A / B 对比">' +
           '<span class="col-ver">' + abMark + esc(r.version) + '</span>' +
-          '<span class="col-date">' + esc(r.date || '—') + '</span>' +
+          '<span class="col-date">' + esc(r.date || '—') + (timeHint ? ' ' + esc(timeHint.time) : '') + '</span>' +
+          (hintTag ? '<span class="col-slot-row">' + hintTag + '</span>' : '') +
         '</button>' +
         (linkParts.length ? '<div class="col-links">' + linkParts.join('<span>·</span>') + '</div>' : '') +
       '</th>';
@@ -801,6 +1023,660 @@
 
     html += '</tbody></table></div>';
     return html;
+  }
+
+  function renderDailyView(proto) {
+    var allRuns = getProtocolDailyRuns(proto);
+    var meta = getDailyObjectMeta(proto);
+    var primaryList = meta.primary.length ? meta.primary : meta.competitors;
+    var objId = state.primaryObj[proto];
+    var objInfo = primaryList.find(function (o) { return o.id === objId; }) || primaryList[0] || { id: '', name: '—', color: '#2457D6' };
+    objId = objInfo.id;
+    state.primaryObj[proto] = objId;
+
+    var objSwitchHtml = primaryList.length > 1
+      ? '<div class="seg-inline">' + primaryList.map(function (o) {
+          return '<button type="button" class="' + (o.id === objId ? 'active' : '') + '" data-obj="' + esc(proto + ':' + o.id) + '">' + esc(o.name || '') + '</button>';
+        }).join('') + '</div>'
+      : '<span class="env-val">' + esc(objInfo.name || '—') + '</span>';
+
+    var activeCompetitors = selectCompetitors(meta, objInfo);
+    var compNames = formatCompetitorSummary(activeCompetitors);
+
+    if (dailyLoadState === 'idle' || dailyLoadState === 'loading') {
+      if (dailyLoadState === 'idle') ensureDailyDataset();
+      return '<section class="environment-bar" aria-label="当前摘要">' +
+        '<div><span class="env-label">数据视角</span><div class="env-val-row">' + renderViewSwitchHtml() + '</div></div>' +
+        '<div><span class="env-label">最新定时</span><span class="env-val">—</span></div>' +
+        '<div><span class="env-label">测试对象</span><div class="env-val-row">' + objSwitchHtml + '</div></div>' +
+        '<div><span class="env-label">同批竞品</span><span class="env-val">' + esc(compNames) + '</span></div>' +
+      '</section>' +
+      '<div class="empty-panel">' +
+        '<h2>正在加载每日趋势数据…</h2>' +
+        '<p>按需加载近 30 天定时基准测试记录，请稍候。</p>' +
+      '</div>';
+    }
+
+    if (allRuns.length === 0) {
+      return '<section class="environment-bar" aria-label="当前摘要">' +
+        '<div><span class="env-label">数据视角</span><div class="env-val-row">' + renderViewSwitchHtml() + '</div></div>' +
+        '<div><span class="env-label">最新定时</span><span class="env-val">—</span></div>' +
+        '<div><span class="env-label">测试对象</span><div class="env-val-row">' + objSwitchHtml + '</div></div>' +
+        '<div><span class="env-label">同批竞品</span><span class="env-val">' + esc(compNames) + '</span></div>' +
+      '</section>' +
+      '<div class="empty-panel">' +
+        '<h2>暂无已同步的每日定时批次</h2>' +
+        '<p>每日 08:15（低峰）与 21:15（高峰）定时任务完成后自动同步展示。</p>' +
+        '<div class="empty-actions">' +
+          '<button type="button" class="tool-btn" data-view="release">切换至发布版本</button>' +
+          '<a class="btn-primary" href="https://github.com/qbox/linx-benchmark/actions" target="_blank" rel="noopener">GitHub Actions ↗</a>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var rangeRuns = filterDailyRunsByDays(allRuns, state.dailyDays);
+    var defs = getDailyMetricDefs(proto);
+    var latestRun = rangeRuns[rangeRuns.length - 1];
+    var latestOff = latestValidDailyRun(rangeRuns, proto, SLOT_OFF_PEAK);
+    var latestPeak = latestValidDailyRun(rangeRuns, proto, SLOT_PEAK);
+
+    var filtered = [];
+    rangeRuns.forEach(function (r, origIdx) {
+      if (state.slotFilter === SLOT_ALL || r.slot === state.slotFilter) {
+        filtered.push({ release: r, origIdx: origIdx });
+      }
+    });
+    var effectiveSize = state.dailyPageSize > 0 ? state.dailyPageSize : Math.max(1, filtered.length);
+    var totalPages = Math.max(1, Math.ceil(filtered.length / effectiveSize));
+    if (state.dailyPage > totalPages) state.dailyPage = totalPages;
+    var start = Math.max(0, filtered.length - state.dailyPage * effectiveSize);
+    var end = filtered.length - (state.dailyPage - 1) * effectiveSize;
+    var visible = filtered.slice(start, end);
+
+    var filteredRunsOnly = filtered.map(function (item) { return item.release; });
+    var latestValidInFilter = latestValidDailyRun(filteredRunsOnly, proto, null);
+    var latestValid = latestValidInFilter
+      ? { run: latestValidInFilter.run, idx: filtered[latestValidInFilter.idx].origIdx }
+      : (latestValidDailyRun(rangeRuns, proto, null) || { run: latestRun, idx: rangeRuns.length - 1 });
+
+    // 4-card KPI summary strip
+    var e2eDef = defs.find(function (d) { return d.id === 'e2e_ms'; }) || { id: 'e2e_ms', unit: 'ms', dir: 'lower', threshold_abs: 60, threshold_rel: 0.1 };
+    var offVal = latestOff && latestOff.run[proto].metrics && latestOff.run[proto].metrics[objId] ? latestOff.run[proto].metrics[objId].e2e_ms : null;
+    var peakVal = latestPeak && latestPeak.run[proto].metrics && latestPeak.run[proto].metrics[objId] ? latestPeak.run[proto].metrics[objId].e2e_ms : null;
+    var firstComp = activeCompetitors[0] || null;
+    var offCompVal = (firstComp && latestOff && latestOff.run[proto].metrics && latestOff.run[proto].metrics[firstComp.id]) ? latestOff.run[proto].metrics[firstComp.id].e2e_ms : null;
+    var peakCompVal = (firstComp && latestPeak && latestPeak.run[proto].metrics && latestPeak.run[proto].metrics[firstComp.id]) ? latestPeak.run[proto].metrics[firstComp.id].e2e_ms : null;
+
+    var sameDayDiffText = '—';
+    var sameDaySubText = '暂无同日峰谷样本';
+    var sameDayCls = 'delta-flat';
+    for (var di = rangeRuns.length - 1; di >= 0; di--) {
+      if (rangeRuns[di].slot === SLOT_PEAK && !isDailyFailedStatus(rangeRuns[di][proto].status)) {
+        var dayDate = rangeRuns[di].date;
+        var dayOff = rangeRuns.find(function (r) { return r.date === dayDate && r.slot === SLOT_OFF_PEAK && !isDailyFailedStatus(r[proto].status); });
+        if (dayOff) {
+          var pM = rangeRuns[di][proto].metrics && rangeRuns[di][proto].metrics[objId] ? rangeRuns[di][proto].metrics[objId].e2e_ms : null;
+          var oM = dayOff[proto].metrics && dayOff[proto].metrics[objId] ? dayOff[proto].metrics[objId].e2e_ms : null;
+          if (pM && oM && pM.val !== null && oM.val !== null) {
+            var spread = Math.round(pM.val - oM.val);
+            var pct = oM.val > 0 ? ((pM.val - oM.val) / oM.val * 100).toFixed(1) : '0.0';
+            sameDayDiffText = (spread > 0 ? '+' : '') + spread + ' ms';
+            sameDayCls = spread >= 120 ? 'delta-bad' : (spread >= 60 ? 'delta-flat' : 'delta-good');
+            sameDaySubText = dayDate.slice(5) + ' 高峰较低峰 ' + (spread > 0 ? '+' : '') + pct + '%';
+            break;
+          }
+        }
+      }
+    }
+
+    var totalSlots = rangeRuns.length;
+    var failedSlots = rangeRuns.filter(function (r) { return isDailyFailedStatus(r[proto].status); }).length;
+    var partialSlots = rangeRuns.filter(function (r) { return r[proto].status === 'partial'; }).length;
+    var okSlots = totalSlots - failedSlots;
+    var execBadgeCls = failedSlots > 0 ? 'pill-red' : (partialSlots > 0 ? 'pill-amber' : 'pill-green');
+    var execBadgeText = failedSlots > 0 ? ('失败 ' + failedSlots) : (partialSlots > 0 ? ('部分完成 ' + partialSlots) : '全部完成');
+
+    var latestReportHref = safeHref(latestRun[proto].report_url);
+    var html = '<section class="environment-bar" aria-label="当前摘要">' +
+      '<div><span class="env-label">数据视角</span><div class="env-val-row">' + renderViewSwitchHtml() + '</div></div>' +
+      '<div><span class="env-label">最新定时</span><span class="env-val"><span class="mono">' + esc(latestRun.label) + (latestRun.scheduledTime ? ' ' + esc(latestRun.scheduledTime) : '') + '</span>' + (latestReportHref ? ' · <a href="' + esc(latestReportHref) + '" target="_blank" rel="noopener">报告 ↗</a>' : '') + '</span></div>' +
+      '<div><span class="env-label">测试对象</span><div class="env-val-row">' + objSwitchHtml + '</div></div>' +
+      '<div><span class="env-label">同批竞品</span><span class="env-val" title="' + esc(compNames) + '">' + esc(compNames) + '</span></div>' +
+    '</section>';
+
+    html += '<section class="daily-kpi-strip" aria-label="定时概览">' +
+      '<div class="daily-kpi-card">' +
+        '<div class="daily-kpi-head"><span class="daily-kpi-label">最近低峰 · 端到端首音</span><span class="slot-badge slot-off-peak">低峰 08:15</span></div>' +
+        '<div class="daily-kpi-val">' + esc(formatVal(offVal, e2eDef.unit)) + '</div>' +
+        '<div class="daily-kpi-sub"><span class="mono">' + esc(latestOff ? latestOff.run.date.slice(5) : '—') + '</span>' + (firstComp && offCompVal ? '<span>· ' + esc(firstComp.name.split(' ')[0]) + ' ' + esc(formatVal(offCompVal, 'ms')) + '</span>' : '') + '</div>' +
+      '</div>' +
+      '<div class="daily-kpi-card">' +
+        '<div class="daily-kpi-head"><span class="daily-kpi-label">最近高峰 · 端到端首音</span><span class="slot-badge slot-peak">高峰 21:15</span></div>' +
+        '<div class="daily-kpi-val">' + esc(formatVal(peakVal, e2eDef.unit)) + '</div>' +
+        '<div class="daily-kpi-sub"><span class="mono">' + esc(latestPeak ? latestPeak.run.date.slice(5) : '—') + '</span>' + (firstComp && peakCompVal ? '<span>· ' + esc(firstComp.name.split(' ')[0]) + ' ' + esc(formatVal(peakCompVal, 'ms')) + '</span>' : '') + '</div>' +
+      '</div>' +
+      '<div class="daily-kpi-card">' +
+        '<div class="daily-kpi-head"><span class="daily-kpi-label">同日峰谷波动</span><span class="pill pill-neutral">' + esc(primaryBrandName(objInfo)) + '</span></div>' +
+        '<div class="daily-kpi-val"><span class="' + sameDayCls + '">' + esc(sameDayDiffText) + '</span></div>' +
+        '<div class="daily-kpi-sub"><span>' + esc(sameDaySubText) + '</span></div>' +
+      '</div>' +
+      '<div class="daily-kpi-card">' +
+        '<div class="daily-kpi-head"><span class="daily-kpi-label">定时执行情况</span><span class="pill ' + execBadgeCls + '">' + esc(execBadgeText) + '</span></div>' +
+        '<div class="daily-kpi-val">' + okSlots + ' / ' + totalSlots + '</div>' +
+        '<div class="daily-kpi-sub"><span>近 ' + state.dailyDays + ' 天有效槽位</span>' + (failedSlots > 0 ? '<span class="delta-bad">· 失败槽位已保留标记</span>' : '') + '</div>' +
+      '</div>' +
+    '</section>';
+
+    var pageBtns = '<button type="button" data-daily-page="' + (state.dailyPage + 1) + '"' + (state.dailyPage >= totalPages ? ' disabled' : '') + '>←</button>';
+    for (var p = totalPages; p >= 1; p--) {
+      pageBtns += '<button type="button" class="' + (p === state.dailyPage ? 'active' : '') + '" data-daily-page="' + p + '">' + p + '</button>';
+    }
+    pageBtns += '<button type="button" data-daily-page="' + (state.dailyPage - 1) + '"' + (state.dailyPage <= 1 ? ' disabled' : '') + '>→</button>';
+
+    html += '<section class="commit-toolbar" aria-label="定时趋势筛选">' +
+      '<div class="toolbar-left">' +
+        '<div class="field-group"><span class="ctrl-label">时间范围</span><div class="seg-inline">' +
+          '<button type="button" class="' + (state.dailyDays === 7 ? 'active' : '') + '" data-daily-days="7">近 7 天</button>' +
+          '<button type="button" class="' + (state.dailyDays === 14 ? 'active' : '') + '" data-daily-days="14">近 14 天</button>' +
+          '<button type="button" class="' + (state.dailyDays === 30 ? 'active' : '') + '" data-daily-days="30">近 30 天</button>' +
+        '</div></div>' +
+        '<div class="field-group"><span class="ctrl-label">时段筛选</span><div class="seg-inline">' +
+          '<button type="button" class="' + (state.slotFilter === SLOT_ALL ? 'active' : '') + '" data-slot="all">全部时段</button>' +
+          '<button type="button" class="' + (state.slotFilter === SLOT_OFF_PEAK ? 'active' : '') + '" data-slot="off_peak">低峰 08:15</button>' +
+          '<button type="button" class="' + (state.slotFilter === SLOT_PEAK ? 'active' : '') + '" data-slot="peak">高峰 21:15</button>' +
+        '</div></div>' +
+        '<label class="field-group"><span class="ctrl-label">每页显示</span><select id="dailyPageSizeSelect">' +
+          '<option value="6"' + (state.dailyPageSize === 6 ? ' selected' : '') + '>6</option>' +
+          '<option value="12"' + (state.dailyPageSize === 12 ? ' selected' : '') + '>12</option>' +
+          '<option value="0"' + (state.dailyPageSize === 0 ? ' selected' : '') + '>全部</option>' +
+        '</select></label>' +
+        (activeCompetitors.length ? '<button type="button" class="tool-btn ' + (state.showCompetitors ? 'active' : '') + '" id="toggleCompBtn">同批竞品</button>' : '') +
+      '</div>' +
+      '<div class="toolbar-right">' +
+        '<span class="commit-count">' + visible.length + ' / ' + filtered.length + ' 个定时槽位</span>' +
+        '<div class="pagination">' + pageBtns + '</div>' +
+      '</div>' +
+    '</section>';
+
+    var ab = state.dailyAb[proto];
+    var idxA = ab[0], idxB = ab[1];
+    if (idxA !== null && !rangeRuns[idxA]) idxA = null;
+    if (idxB !== null && !rangeRuns[idxB]) idxB = null;
+    state.dailyAb[proto] = [idxA, idxB];
+
+    var showComp = state.showCompetitors && activeCompetitors.length > 0;
+    var matrixDefs = defs.filter(function (d) { return d.matrix !== false; });
+    var activeDefs = filterActiveMetricDefs(matrixDefs, visible, latestValid.run, proto, objId, activeCompetitors, showComp);
+    var abFocus = idxA !== null && idxB !== null &&
+      visible.some(function (item) { return item.origIdx === idxA; }) &&
+      visible.some(function (item) { return item.origIdx === idxB; });
+    var hasCompareColumns = visible.length > 0 && (
+      showComp || visible.some(function (item) { return item.origIdx !== latestValid.idx; })
+    );
+    var matrixNoteText = abFocus
+      ? 'B 列分档与 +/- 差值均相对 A 列。'
+      : (hasCompareColumns ? '延迟指标相对行内最优分档，比率指标按绝对阈值；+/- 差值均相对当前筛选最新有效定时批次（' + latestValid.run.label + '）。' : '');
+    var matrixNoteHtml = matrixNoteText ? '<p class="matrix-note">' + esc(matrixNoteText) + '</p>' : '';
+
+    var releaseMarks = buildReleaseMarks(proto);
+    var releaseTagByRunIdx = Object.create(null);
+    releaseMarks.forEach(function (mark) {
+      var markTs = Date.parse(mark.ts);
+      if (isNaN(markTs)) return;
+      for (var ri = 0; ri < rangeRuns.length; ri++) {
+        var rTs = runSlotEpochMs(rangeRuns[ri]);
+        if (!isNaN(rTs) && rTs >= markTs) {
+          if (ri > 0 || (rTs - markTs) <= 24 * 3600 * 1000) {
+            releaseTagByRunIdx[ri] = mark.version;
+          }
+          break;
+        }
+      }
+    });
+
+    html += renderDailyABBar(proto, rangeRuns, objId, activeDefs, idxA, idxB);
+
+    html += '<section class="card">' +
+      '<div class="card-heading">' +
+        '<div><p class="eyebrow">Table 1 · Daily Slots</p><h2>关键指标</h2></div>' +
+        '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
+      '</div>' +
+      matrixNoteHtml +
+      renderDailyMatrixTable(proto, rangeRuns, visible, latestValid.idx, objInfo, activeCompetitors, activeDefs, idxA, idxB, abFocus, releaseTagByRunIdx) +
+    '</section>';
+
+    html += renderDailyTrendSection(proto, filteredRunsOnly, objInfo, activeCompetitors, defs, releaseMarks);
+    return html;
+  }
+
+  function renderDailyABBar(proto, runs, objId, activeDefs, idxA, idxB) {
+    if (runs.length < 2) return '';
+    if (idxA === null && idxB === null) {
+      return '<div class="comparison-strip idle">' +
+        '<span>点击任意两列定时批次表头进行 A / B 对比</span>' +
+        '<div class="ab-quick-actions">' +
+          '<button type="button" class="tool-btn" data-daily-ab="peak-diff:' + esc(proto) + '">对比同日峰谷</button>' +
+          '<button type="button" class="tool-btn" data-daily-ab="off-peak-last2:' + esc(proto) + '">对比两日低峰</button>' +
+        '</div>' +
+      '</div>';
+    }
+    if (idxA !== null && idxB === null) {
+      return '<div class="comparison-strip">' +
+        '<div class="ab-slots"><span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(runs[idxA].label) + '</strong> <span style="color:var(--muted)">再点一列设为 B</span></div>' +
+        '<button type="button" class="tool-btn" data-daily-ab="clear:' + esc(proto) + '">清除</button>' +
+      '</div>';
+    }
+    var rA = runs[idxA], rB = runs[idxB];
+    var good = 0, bad = 0, flat = 0, na = 0;
+    activeDefs.forEach(function (m) {
+      var mA = rA[proto].metrics && rA[proto].metrics[objId] ? rA[proto].metrics[objId][m.id] : null;
+      var mB = rB[proto].metrics && rB[proto].metrics[objId] ? rB[proto].metrics[objId][m.id] : null;
+      var res = calcDelta(m, mA, mB);
+      if (res.verdict === 'good') good++;
+      else if (res.verdict === 'bad') bad++;
+      else if (res.verdict === 'flat') flat++;
+      else na++;
+    });
+    return '<div class="comparison-strip">' +
+      '<div class="ab-slots">' +
+        '<span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(rA.label) + (rA.scheduledTime ? ' (' + esc(rA.scheduledTime) + ')' : '') + '</strong>' +
+        '<span>→</span>' +
+        '<span class="ab-tag ab-tag-b">B</span> <strong class="mono">' + esc(rB.label) + (rB.scheduledTime ? ' (' + esc(rB.scheduledTime) + ')' : '') + '</strong>' +
+      '</div>' +
+      '<div class="ab-stats">' +
+        '<span class="pill ' + (good > 0 ? 'pill-green' : 'pill-neutral') + '">改善 ' + good + '</span>' +
+        '<span class="pill pill-neutral">持平 ' + flat + '</span>' +
+        '<span class="pill ' + (bad > 0 ? 'pill-red' : 'pill-neutral') + '">退化 ' + bad + '</span>' +
+        (na > 0 ? '<span class="pill pill-neutral">其他 ' + na + '</span>' : '') +
+        '<button type="button" class="tool-btn" data-daily-ab="clear:' + esc(proto) + '">清除</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderDailyMatrixTable(proto, runs, visible, latestIdx, objInfo, competitors, activeDefs, idxA, idxB, abFocus, releaseTagByRunIdx) {
+    if (visible.length === 0) {
+      return '<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px">无匹配定时批次</div>';
+    }
+    var objId = objInfo.id;
+    var baseBrand = primaryBrandName(objInfo);
+    var latest = runs[latestIdx];
+    var showComp = state.showCompetitors && competitors.length > 0;
+    var totalDataCols = visible.length + (showComp ? competitors.length : 0);
+    var colgroup = '<colgroup><col class="col-scene"><col class="col-metric">';
+    for (var ci = 0; ci < totalDataCols; ci++) {
+      colgroup += '<col class="col-data">';
+    }
+    colgroup += '</colgroup>';
+    var html = '<div class="matrix-wrap"><table class="comparison-table" style="--data-cols:' + totalDataCols + '">' + colgroup + '<thead><tr>' +
+      '<th class="matrix-scene-cell">场景</th>' +
+      '<th class="matrix-metric-cell">指标</th>';
+
+    visible.forEach(function (item) {
+      var r = item.release, idx = item.origIdx;
+      var cls = [];
+      if (idx === idxA) cls.push('selected-a');
+      if (idx === idxB) cls.push('selected-b');
+      if (abFocus && idx !== idxA && idx !== idxB) cls.push('col-dim');
+      var abMark = idx === idxA ? '<span class="ab-tag ab-tag-a">A</span>' : (idx === idxB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
+      var failed = isDailyFailedStatus(r[proto].status);
+      var slotCls = failed ? 'slot-failed' : (r.slot === SLOT_PEAK ? 'slot-peak' : 'slot-off-peak');
+      var slotText = failed ? (r.slotLabel + ' 失败') : (r.slotLabel + (r.scheduledTime ? ' ' + r.scheduledTime : ''));
+      var reportHref = safeHref(r[proto].report_url);
+      var relTag = releaseTagByRunIdx[idx] || '';
+
+      html += '<th class="' + cls.join(' ') + '">' +
+        '<button type="button" class="col-release-btn" data-pick-daily="' + esc(proto + ':' + idx) + '" title="点击设为 A / B 对比">' +
+          '<span class="col-ver">' + abMark + esc(r.date.slice(5)) + '</span>' +
+          '<span class="col-slot-row">' +
+            '<span class="slot-badge ' + slotCls + '">' + esc(slotText) + '</span>' +
+            (relTag ? '<span class="col-rel-hint" title="当日发版后首跑">' + esc(relTag) + '</span>' : '') +
+          '</span>' +
+        '</button>' +
+        (reportHref ? '<div class="col-links"><a href="' + esc(reportHref) + '" target="_blank" rel="noopener">报告 ↗</a></div>' : '') +
+      '</th>';
+    });
+
+    if (showComp) {
+      competitors.forEach(function (c, cIdx) {
+        var compHdrCls = [];
+        if (cIdx === 0) compHdrCls.push('col-competitor');
+        if (abFocus) compHdrCls.push('col-dim');
+        var compLabel = String(c.name || '');
+        html += '<th class="' + compHdrCls.join(' ') + '"' + (abFocus ? '' : ' style="background:#F7FAFE"') + '>' +
+          '<div class="col-comp-name" title="' + esc(compLabel) + '">' + esc(compLabel) + '</div>' +
+          '<div class="col-date">' + esc(latest.label) + ' 同批</div>' +
+          '<div class="col-vs">vs ' + esc(baseBrand) + '</div>' +
+        '</th>';
+      });
+    }
+    html += '</tr></thead><tbody>';
+
+    activeDefs.forEach(function (m, mIdx) {
+      var isSceneStart = mIdx === 0 || activeDefs[mIdx - 1].scene !== m.scene;
+      var isSub = !isSceneStart && m.role === 'secondary';
+      var hasSub = mIdx + 1 < activeDefs.length && activeDefs[mIdx + 1].scene === m.scene;
+      var rowClasses = [];
+      if (isSceneStart) rowClasses.push('scene-start');
+      if (hasSub) rowClasses.push('metric-row-has-sub');
+      if (isSub) rowClasses.push('metric-row-sub');
+
+      var sceneCellHtml = '';
+      if (isSceneStart) {
+        var span = 1;
+        while (mIdx + span < activeDefs.length && activeDefs[mIdx + span].scene === m.scene) span++;
+        var sceneCls = 'matrix-scene-cell' + (mIdx + span === activeDefs.length ? ' scene-last' : '');
+        sceneCellHtml = '<th class="' + sceneCls + '"' + (span > 1 ? ' rowspan="' + span + '"' : '') + '>' + esc(m.scene) + '</th>';
+      }
+      var metricCellHtml = '<th class="matrix-metric-cell"><div class="metric-title"><span>' + esc(m.label) + '</span><span class="metric-dir">' + (m.dir === 'lower' ? '↓' : '↑') + '</span></div></th>';
+      html += '<tr class="' + rowClasses.join(' ') + '">' + sceneCellHtml + metricCellHtml;
+
+      var rowStats = abFocus ? null : computeRowStats(m, visible, latest, proto, objId, showComp ? competitors : []);
+      var linxdLatest = latest[proto].metrics && latest[proto].metrics[objId] ? latest[proto].metrics[objId][m.id] : null;
+      var hasLatestVal = !!(linxdLatest && linxdLatest.val !== null && linxdLatest.val !== undefined);
+
+      visible.forEach(function (item) {
+        var r = item.release, idx = item.origIdx;
+        var failed = isDailyFailedStatus(r[proto].status);
+        var cObj = (!failed && r[proto].metrics && r[proto].metrics[objId]) ? r[proto].metrics[objId][m.id] : null;
+        var subText = '';
+        var tone = '';
+        if (failed) {
+          tone = 'cell-tone-muted';
+        } else if (abFocus) {
+          if (idx === idxA) {
+            if (!cObj || cObj.val === null || cObj.val === undefined) tone = 'cell-tone-muted';
+          } else if (idx === idxB) {
+            var prevCell = runs[idxA][proto].metrics && runs[idxA][proto].metrics[objId] ? runs[idxA][proto].metrics[objId][m.id] : null;
+            var d = calcDelta(m, prevCell, cObj);
+            tone = abToneClass(m, prevCell, cObj, d);
+            subText = (cObj && cObj.val !== null && cObj.val !== undefined && d.text) ? d.text : '';
+          }
+        } else {
+          tone = cellToneClass(m, cObj, rowStats);
+          if (idx !== latestIdx && hasLatestVal && cObj && cObj.val !== null && cObj.val !== undefined) {
+            var diffLatest = calcDelta(m, linxdLatest, cObj);
+            subText = diffLatest.text || '';
+          }
+        }
+        var cls = ['data-cell'];
+        if (abFocus && idx !== idxA && idx !== idxB) cls.push('col-dim');
+        else if (tone) cls.push(tone);
+        if (idx === idxA) cls.push('selected-a');
+        if (idx === idxB) cls.push('selected-b');
+        var valDisplay = failed ? '批次失败' : formatVal(cObj, m.unit);
+        html += '<td class="' + cls.join(' ') + '" data-daily-cell="' + esc(proto + ':' + idx + ':' + objId + ':' + m.id) + '">' +
+          '<div class="cell-val">' + esc(valDisplay) + '</div>' +
+          (subText ? '<div class="cell-sub">' + esc(subText) + '</div>' : '') +
+        '</td>';
+      });
+
+      if (showComp) {
+        competitors.forEach(function (c, cIdx) {
+          var compObj = latest[proto].metrics && latest[proto].metrics[c.id] ? latest[proto].metrics[c.id][m.id] : null;
+          var cls = ['data-cell'];
+          var gapText = '';
+          if (abFocus) {
+            cls.push('col-dim');
+          } else {
+            var compTone = cellToneClass(m, compObj, rowStats);
+            if (compTone) cls.push(compTone);
+            else cls.push('col-competitor-neutral');
+            if (hasLatestVal && compObj && compObj.val !== null && compObj.val !== undefined) {
+              var gap = calcDelta(m, linxdLatest, compObj);
+              gapText = gap.text || '';
+            }
+          }
+          if (cIdx === 0) cls.push('col-competitor');
+          html += '<td class="' + cls.join(' ') + '" data-daily-cell="' + esc(proto + ':' + latestIdx + ':' + c.id + ':' + m.id) + '">' +
+            '<div class="cell-val">' + esc(formatVal(compObj, m.unit)) + '</div>' +
+            (gapText ? '<div class="cell-sub">' + esc(gapText) + '</div>' : '') +
+          '</td>';
+        });
+      }
+      html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  function renderDailyTrendSection(proto, runs, objInfo, competitors, defs, releaseMarks) {
+    var latest = runs[runs.length - 1];
+    var activeDefs = filterActiveMetricDefs(defs, runs, latest, proto, objInfo.id, competitors, true);
+    var metricId = state.chartMetric[proto];
+    var mDef = activeDefs.find(function (d) { return d.id === metricId; }) || activeDefs[0];
+    if (!mDef) return '';
+    if (mDef.id !== metricId) state.chartMetric[proto] = mDef.id;
+
+    var seriesList = [
+      { id: objInfo.id, name: String(objInfo.name || ''), color: objInfo.color || '#2457D6', dashed: false }
+    ].concat(competitors.map(function (c) {
+      return { id: c.id, name: String(c.name || ''), color: c.color || '#D97706', dashed: true };
+    }));
+
+    var metricOptions = activeDefs.map(function (d) {
+      return '<option value="' + esc(d.id) + '"' + (d.id === mDef.id ? ' selected' : '') + '>' + esc(d.scene + ' · ' + d.label) + '</option>';
+    }).join('');
+
+    var chipsHtml = seriesList.map(function (s) {
+      var key = proto + ':' + s.id;
+      var muted = !!state.hiddenSeries[key];
+      return '<button type="button" class="choice-chip ' + (muted ? 'muted' : '') + '" data-toggle-series="' + esc(key) + '">' +
+        '<span class="chip-line ' + (s.dashed ? 'dashed' : '') + '" style="' + (s.dashed ? 'color:' + esc(s.color) : 'background:' + esc(s.color)) + '"></span>' +
+        '<span>' + esc(s.name) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var validRuns = runs.filter(function (r) { return !isDailyFailedStatus(r[proto].status); });
+    var trendMode = detectTrendTurnMode(proto, validRuns, mDef, seriesList);
+    var trendModeHtml = trendMode
+      ? '<span class="pill pill-neutral mono trend-mode-pill" title="' + esc(formatTurnModeLabel(proto, trendMode)) + '">' + esc(trendMode) + '</span>'
+      : '';
+    var unitHint = mDef.unit === 'ms' ? '延迟（ms · 越低越好）' : (mDef.dir === 'higher' ? '比率（% · 越高越好）' : '比率（% · 越低越好）');
+
+    return '<section class="card">' +
+      '<div class="card-heading">' +
+        '<div><p class="eyebrow">Daily trend view</p><h2>' + esc(mDef.short_label || (mDef.scene + ' · ' + mDef.label)) + '<span class="trend-unit-hint">' + esc(unitHint) + '</span>' + trendModeHtml + '</h2></div>' +
+        '<div class="chart-legend-note">' +
+          '<span class="legend-marker"><i class="legend-dot legend-dot-off"></i>低峰 08:15（空心）</span>' +
+          '<span class="legend-marker"><i class="legend-dot legend-dot-peak"></i>高峰 21:15（实心）</span>' +
+          '<span class="legend-marker"><i class="legend-rel-line"></i>发版节点</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="history-controls">' +
+        '<label class="field-group"><span class="ctrl-label">指标</span><select id="chartMetricSelect" style="min-width:210px">' + metricOptions + '</select></label>' +
+        '<div class="field-group"><span class="ctrl-label">测试对象</span><div class="choice-row">' + chipsHtml + '</div></div>' +
+      '</div>' +
+      '<div class="svg-chart-wrap" id="chartWrap">' +
+        '<div class="trend-frame">' +
+          buildDailyTrendSVG(proto, runs, mDef, seriesList, releaseMarks) +
+        '</div>' +
+        '<div class="chart-tooltip" id="chartTooltip"></div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function buildDailyTrendSVG(proto, runs, mDef, seriesList, releaseMarks) {
+    var W = 1360, H = 280;
+    var padL = 62, padR = 36, padT = 30, padB = 46;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+
+    var vals = [];
+    seriesList.forEach(function (s) {
+      if (state.hiddenSeries[proto + ':' + s.id]) return;
+      runs.forEach(function (r) {
+        if (isDailyFailedStatus(r[proto].status)) return;
+        var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+        if (c && c.val !== null && c.val !== undefined) vals.push(c.val);
+      });
+    });
+
+    var minV = mDef.unit === '%' ? 0 : (vals.length ? Math.min.apply(null, vals) : 0);
+    var maxV = mDef.unit === '%'
+      ? (mDef.dir === 'higher' ? 100 : Math.max(35, vals.length ? Math.max.apply(null, vals) + 5 : 35))
+      : (vals.length ? Math.max.apply(null, vals) : 1000);
+    if (mDef.unit === 'ms') {
+      minV = Math.max(0, Math.floor((minV - 80) / 50) * 50);
+      maxV = Math.ceil((maxV + 80) / 50) * 50;
+    }
+    if (maxV <= minV) maxV = minV + 100;
+
+    function xPos(i) { return runs.length <= 1 ? padL + plotW / 2 : padL + (i / (runs.length - 1)) * plotW; }
+    function yPos(v) { return padT + plotH - ((v - minV) / (maxV - minV)) * plotH; }
+
+    var parts = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="每日趋势">'];
+
+    // Subtle shading around peak slots when both slots are displayed
+    if (state.slotFilter === SLOT_ALL && runs.length > 1) {
+      var stepW = plotW / (runs.length - 1);
+      runs.forEach(function (r, idx) {
+        if (r.slot === SLOT_PEAK) {
+          var sx = Math.max(padL, xPos(idx) - stepW * 0.32);
+          var sw = Math.min(W - padR, xPos(idx) + stepW * 0.32) - sx;
+          if (sw > 0) {
+            parts.push('<rect x="' + sx.toFixed(1) + '" y="' + padT + '" width="' + sw.toFixed(1) + '" height="' + plotH + '" fill="#FEF8EC" opacity="0.55"/>');
+          }
+        }
+      });
+    }
+
+    for (var g = 0; g <= 4; g++) {
+      var gv = minV + (maxV - minV) * (g / 4);
+      var gy = yPos(gv);
+      var label = mDef.unit === 'ms' ? Math.round(gv) + 'ms' : Math.round(gv) + '%';
+      parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#DCE4EF" stroke-width="1"/>');
+      parts.push('<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#64748B" font-size="11" font-family="ui-monospace, Menlo, monospace">' + esc(label) + '</text>');
+    }
+
+    // Interpolate release vertical reference lines between real slot timestamps
+    if (runs.length >= 2 && Array.isArray(releaseMarks) && releaseMarks.length) {
+      var slotTs = runs.map(runSlotEpochMs);
+      var firstTs = slotTs[0];
+      var lastTs = slotTs[slotTs.length - 1];
+      releaseMarks.forEach(function (mark) {
+        var mTs = Date.parse(mark.ts);
+        if (isNaN(mTs) || isNaN(firstTs) || isNaN(lastTs) || mTs < firstTs || mTs > lastTs) return;
+        var mx = null;
+        for (var i = 0; i < slotTs.length - 1; i++) {
+          if (mTs >= slotTs[i] && mTs <= slotTs[i + 1]) {
+            var frac = slotTs[i + 1] > slotTs[i] ? (mTs - slotTs[i]) / (slotTs[i + 1] - slotTs[i]) : 0.5;
+            mx = xPos(i) + frac * (xPos(i + 1) - xPos(i));
+            break;
+          }
+        }
+        if (mx === null) return;
+        var pillW = 56;
+        var pillX = Math.max(padL, Math.min(W - padR - pillW, mx - pillW / 2));
+        parts.push('<line x1="' + mx.toFixed(1) + '" y1="' + (padT - 2) + '" x2="' + mx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#2457D6" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.72"/>');
+        parts.push('<rect x="' + pillX.toFixed(1) + '" y="4" width="' + pillW + '" height="17" rx="4" fill="#EAF0FF" stroke="#C7D8FA"/>');
+        parts.push('<text x="' + (pillX + pillW / 2).toFixed(1) + '" y="16" text-anchor="middle" fill="#1D46B0" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">' + esc(mark.version) + '</text>');
+      });
+    }
+
+    // X-axis labels with real scheduled_time and dynamic thinning
+    var labelStep = runs.length <= 16 ? 1 : Math.ceil(runs.length / 12);
+    runs.forEach(function (r, idx) {
+      var x = xPos(idx);
+      if (idx % labelStep === 0 || idx === runs.length - 1) {
+        var timeColor = r.slot === SLOT_PEAK ? '#9A5B13' : '#0E7490';
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 22) + '" text-anchor="middle" fill="#10233F" font-size="11" font-weight="600" font-family="ui-monospace, Menlo, monospace">' + esc(r.date.slice(5)) + '</text>');
+        parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle" fill="' + timeColor + '" font-size="11" font-weight="600" font-family="ui-monospace, Menlo, monospace">' + esc(r.scheduledTime || r.slotLabel) + '</text>');
+      }
+    });
+
+    // Series polylines & markers (hollow for off_peak, solid for peak)
+    seriesList.forEach(function (s) {
+      if (state.hiddenSeries[proto + ':' + s.id]) return;
+      var seg = [];
+      runs.forEach(function (r, idx) {
+        if (isDailyFailedStatus(r[proto].status)) {
+          if (seg.length) { parts.push(renderPolyline(seg, s)); seg = []; }
+          return;
+        }
+        var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+        if (c && c.val !== null && c.val !== undefined) {
+          seg.push({ x: xPos(idx), y: yPos(c.val) });
+        } else if (seg.length) {
+          parts.push(renderPolyline(seg, s));
+          seg = [];
+        }
+      });
+      if (seg.length) parts.push(renderPolyline(seg, s));
+
+      runs.forEach(function (r, idx) {
+        if (isDailyFailedStatus(r[proto].status)) return;
+        var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][mDef.id] : null;
+        if (!c || c.val === null || c.val === undefined) return;
+        var isPeak = r.slot === SLOT_PEAK;
+        var fill = isPeak ? s.color : '#FFFFFF';
+        var radius = s.dashed ? 3.8 : 4.8;
+        parts.push('<circle cx="' + xPos(idx).toFixed(1) + '" cy="' + yPos(c.val).toFixed(1) + '" r="' + radius + '" fill="' + esc(fill) + '" stroke="' + esc(s.color) + '" stroke-width="' + (s.dashed ? 2 : 2.5) + '"/>');
+      });
+    });
+
+    if (!vals.length) {
+      parts.push('<text class="chart-empty-note" x="' + (padL + plotW / 2).toFixed(1) + '" y="' + (padT + plotH / 2 + 4).toFixed(1) + '" text-anchor="middle">暂无有效样本</text>');
+    }
+
+    runs.forEach(function (r, idx) {
+      var x = xPos(idx);
+      var hitW = Math.max(20, plotW / Math.max(runs.length, 1));
+      parts.push('<rect x="' + (x - hitW / 2).toFixed(1) + '" y="' + padT + '" width="' + hitW.toFixed(1) + '" height="' + plotH + '" fill="transparent" data-daily-hover-idx="' + idx + '" style="cursor:crosshair"/>');
+    });
+
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  function openDailyCellDetail(proto, runIdx, objId, metricId) {
+    var allRuns = getProtocolDailyRuns(proto);
+    var rangeRuns = filterDailyRunsByDays(allRuns, state.dailyDays);
+    var r = rangeRuns[runIdx];
+    if (!r) return;
+    var mDef = getDailyMetricDefs(proto).find(function (d) { return d.id === metricId; });
+    if (!mDef) return;
+    var meta = getDailyObjectMeta(proto);
+    var allObjs = meta.primary.concat(meta.competitors);
+    var objInfo = allObjs.find(function (o) { return o.id === objId; }) || { name: objId, model: '' };
+    var pData = r[proto];
+    var failed = isDailyFailedStatus(pData.status);
+    var objMetrics = (!failed && pData.metrics) ? pData.metrics[objId] : null;
+    var cObj = objMetrics ? objMetrics[metricId] : null;
+    var reportHref = safeHref(pData.report_url);
+
+    var titleEl = document.getElementById('dlgTitle');
+    var bodyEl = document.getElementById('dlgBody');
+    var footEl = document.getElementById('dlgFoot');
+    var linkEl = document.getElementById('dlgEbenchLink');
+    if (titleEl) titleEl.textContent = r.date + ' ' + r.slotLabel + (r.scheduledTime ? ' (' + r.scheduledTime + ')' : '') + ' · ' + mDef.scene + ' · ' + mDef.label;
+
+    var modelName = (pData.models && pData.models[objId]) || objInfo.model || '';
+    var sampleText = failed ? '—' : ('n=' + (cObj ? cObj.n : 0));
+    var extraRows = failed ? [] : buildDetailExtras(proto, metricId, objMetrics, cObj);
+    var extraHtml = '';
+    if (extraRows.length) {
+      extraHtml = '<div class="dlg-sep"></div>' + extraRows.map(function (row) {
+        return '<div class="dlg-k">' + esc(row.k) + '</div><div class="dlg-v' + (row.cls ? ' ' + row.cls : '') + '">' + esc(row.v) + '</div>';
+      }).join('');
+    }
+    var reasonText = failed ? (pData.error || ('定时批次状态：' + pData.status)) : cellReason(cObj);
+
+    var bodyHtml = '<div class="dlg-kv">' +
+      '<div class="dlg-k">时段</div><div class="dlg-v">' + esc(r.date + ' · ' + r.slotLabel + (r.scheduledTime ? ' ' + r.scheduledTime : '') + ' (' + r.timezone + ')') + '</div>' +
+      '<div class="dlg-k">对象</div><div class="dlg-v">' + esc(objInfo.name || '') + '</div>' +
+      (modelName ? '<div class="dlg-k">模型</div><div class="dlg-v">' + esc(modelName) + '</div>' : '') +
+      '<div class="dlg-k">结果</div><div class="dlg-v' + (failed ? ' dlg-bad' : '') + '">' + esc(failed ? '批次失败' : formatVal(cObj, mDef.unit)) + '</div>' +
+      '<div class="dlg-k">样本</div><div class="dlg-v">' + esc(sampleText) + '</div>' +
+      '<div class="dlg-k">批次</div><div class="dlg-v">' + esc(pData.batch_id) + '</div>' +
+      (reasonText ? '<div class="dlg-k">说明</div><div class="dlg-v ' + (failed ? 'dlg-bad' : 'dlg-warn') + '">' + esc(reasonText) + '</div>' : '') +
+      extraHtml +
+    '</div>';
+    if (bodyEl) bodyEl.innerHTML = bodyHtml;
+    if (linkEl) linkEl.href = reportHref || '#';
+    if (footEl) footEl.hidden = !reportHref;
+    var dlg = document.getElementById('cellDialog');
+    if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
   }
 
   function formatTurnModeLabel(proto, rawMode) {
@@ -1197,12 +2073,128 @@
           idx = list.findIndex(function (r) { return r.version === ver; });
         }
         state.tab = targetProto;
+        state.view = VIEW_RELEASE;
         state.filterText = '';
         if (idx >= 0) {
           state.ab[targetProto] = idx > 0 ? [idx - 1, idx] : [0, list.length > 1 ? 1 : null];
           state.page = state.pageSize > 0 ? Math.floor((list.length - 1 - idx) / state.pageSize) + 1 : 1;
         }
         render();
+      });
+    });
+    app.querySelectorAll('[data-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var nextView = btn.getAttribute('data-view');
+        if (nextView === VIEW_RELEASE || nextView === VIEW_DAILY) {
+          state.view = nextView;
+          state.page = 1;
+          state.dailyPage = 1;
+          if (nextView === VIEW_DAILY && dailyLoadState === 'idle') {
+            ensureDailyDataset();
+          }
+          render();
+        }
+      });
+    });
+    app.querySelectorAll('[data-daily-days]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var days = parseInt(btn.getAttribute('data-daily-days'), 10);
+        if (days > 0) {
+          state.dailyDays = days;
+          state.dailyPage = 1;
+          state.dailyAb = { xiaozhi: [null, null], realtime: [null, null] };
+          render();
+        }
+      });
+    });
+    app.querySelectorAll('[data-slot]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.slotFilter = btn.getAttribute('data-slot') || SLOT_ALL;
+        state.dailyPage = 1;
+        render();
+      });
+    });
+    var dailyPageSizeSelect = document.getElementById('dailyPageSizeSelect');
+    if (dailyPageSizeSelect) {
+      dailyPageSizeSelect.addEventListener('change', function () {
+        var parsed = parseInt(dailyPageSizeSelect.value, 10);
+        state.dailyPageSize = isNaN(parsed) ? DEFAULT_DAILY_PAGE_SIZE : parsed;
+        state.dailyPage = 1;
+        render();
+      });
+    }
+    app.querySelectorAll('[data-daily-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var p = parseInt(btn.getAttribute('data-daily-page'), 10);
+        if (p >= 1) { state.dailyPage = p; render(); }
+      });
+    });
+    app.querySelectorAll('[data-pick-daily]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-pick-daily').split(':');
+        var proto = parts[0], idx = parseInt(parts[1], 10);
+        var rangeRuns = filterDailyRunsByDays(getProtocolDailyRuns(proto), state.dailyDays);
+        var ab = state.dailyAb[proto];
+        if (ab[0] === idx) state.dailyAb[proto] = [ab[1], null];
+        else if (ab[1] === idx) state.dailyAb[proto] = [ab[0], null];
+        else if (ab[0] === null) state.dailyAb[proto] = [idx, null];
+        else if (ab[1] === null) state.dailyAb[proto] = ab[0] < idx ? [ab[0], idx] : [idx, ab[0]];
+        else state.dailyAb[proto] = [idx, null];
+        render();
+        var cur = state.dailyAb[proto];
+        if (cur[0] !== null && cur[1] !== null && rangeRuns[cur[0]] && rangeRuns[cur[1]]) {
+          showToast(rangeRuns[cur[0]].label + ' → ' + rangeRuns[cur[1]].label);
+        }
+      });
+    });
+    app.querySelectorAll('[data-daily-ab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-daily-ab').split(':');
+        var action = parts[0], proto = parts[1];
+        var rangeRuns = filterDailyRunsByDays(getProtocolDailyRuns(proto), state.dailyDays);
+        if (action === 'clear') {
+          state.dailyAb[proto] = [null, null];
+          render();
+        } else if (action === 'peak-diff') {
+          for (var i = rangeRuns.length - 1; i >= 0; i--) {
+            if (rangeRuns[i].slot === SLOT_PEAK && !isDailyFailedStatus(rangeRuns[i][proto].status)) {
+              var offIdx = rangeRuns.findIndex(function (r) {
+                return r.date === rangeRuns[i].date && r.slot === SLOT_OFF_PEAK && !isDailyFailedStatus(r[proto].status);
+              });
+              if (offIdx >= 0) {
+                state.slotFilter = SLOT_ALL;
+                state.dailyAb[proto] = [offIdx, i];
+                revealDailyAbPair(rangeRuns, offIdx, i);
+                render();
+                showToast(rangeRuns[offIdx].label + ' → ' + rangeRuns[i].label);
+                return;
+              }
+            }
+          }
+          showToast('当前范围内暂无完整同日峰谷样本');
+        } else if (action === 'off-peak-last2') {
+          var offIndices = [];
+          rangeRuns.forEach(function (r, idx) {
+            if (r.slot === SLOT_OFF_PEAK && !isDailyFailedStatus(r[proto].status)) offIndices.push(idx);
+          });
+          if (offIndices.length >= 2) {
+            var idxA = offIndices[offIndices.length - 2];
+            var idxB = offIndices[offIndices.length - 1];
+            state.slotFilter = SLOT_OFF_PEAK;
+            state.dailyAb[proto] = [idxA, idxB];
+            revealDailyAbPair(rangeRuns, idxA, idxB);
+            render();
+            showToast(rangeRuns[idxA].label + ' → ' + rangeRuns[idxB].label);
+          } else {
+            showToast('当前范围内低峰有效样本不足两次');
+          }
+        }
+      });
+    });
+    app.querySelectorAll('[data-daily-cell]').forEach(function (td) {
+      td.addEventListener('click', function () {
+        var parts = td.getAttribute('data-daily-cell').split(':');
+        openDailyCellDetail(parts[0], parseInt(parts[1], 10), parts[2], parts[3]);
       });
     });
     app.querySelectorAll('[data-obj]').forEach(function (btn) {
@@ -1318,6 +2310,45 @@
     var tooltip = document.getElementById('chartTooltip');
     if (chartWrap && tooltip && state.tab !== 'overview') {
       var proto = state.tab;
+      if (state.view === VIEW_DAILY) {
+        var dailyRange = filterDailyRunsByDays(getProtocolDailyRuns(proto), state.dailyDays);
+        var dailyRuns = dailyRange.filter(function (r) { return state.slotFilter === SLOT_ALL || r.slot === state.slotFilter; });
+        var dMDef = getDailyMetricDefs(proto).find(function (d) { return d.id === state.chartMetric[proto]; });
+        var dMeta = getDailyObjectMeta(proto);
+        var dPrim = dMeta.primary.length ? dMeta.primary : dMeta.competitors;
+        var dObj = dPrim.find(function (o) { return o.id === state.primaryObj[proto]; }) || dPrim[0];
+        if (!dMDef || !dObj) return;
+        var dSeries = [dObj].concat(selectCompetitors(dMeta, dObj));
+
+        chartWrap.querySelectorAll('[data-daily-hover-idx]').forEach(function (rect) {
+          rect.addEventListener('mouseenter', function (ev) {
+            var idx = parseInt(rect.getAttribute('data-daily-hover-idx'), 10);
+            var r = dailyRuns[idx];
+            if (!r) return;
+            var failed = isDailyFailedStatus(r[proto].status);
+            var rows = failed
+              ? '<div class="tt-row"><span>状态</span><span>批次失败</span></div>'
+              : dSeries.map(function (s) {
+                  if (state.hiddenSeries[proto + ':' + s.id]) return '';
+                  var c = r[proto].metrics && r[proto].metrics[s.id] ? r[proto].metrics[s.id][dMDef.id] : null;
+                  var rsn = dMDef.id === METRIC_BARGE_E2E ? cellReason(c) : '';
+                  var valText = (c && (c.val === null || c.val === undefined) && rsn) ? rsn : formatVal(c, dMDef.unit);
+                  return '<div class="tt-row"><span>' + esc(s.name || '') + '</span><span>' + esc(valText) + '</span></div>';
+                }).join('');
+            tooltip.innerHTML = '<div class="tt-title">' + esc(r.date + ' · ' + r.slotLabel + (r.scheduledTime ? ' ' + r.scheduledTime : '')) + '</div>' + rows;
+            tooltip.style.left = '0px';
+            tooltip.style.display = 'block';
+            var box = chartWrap.getBoundingClientRect();
+            var tipW = tooltip.offsetWidth || TOOLTIP_FALLBACK_WIDTH;
+            var x = ev.clientX - box.left + 12;
+            if (x + tipW > box.width - 8) x = Math.max(8, Math.min(ev.clientX - box.left - tipW - 12, box.width - tipW - 8));
+            tooltip.style.left = x + 'px';
+            tooltip.style.top = '10px';
+          });
+          rect.addEventListener('mouseleave', function () { tooltip.style.display = 'none'; });
+        });
+        return;
+      }
       var releases = getProtocolReleases(proto);
       var mDef = getMetricDefs(proto).find(function (d) { return d.id === state.chartMetric[proto]; });
       var meta = getObjectMeta(proto);
@@ -1358,6 +2389,7 @@
     btn.addEventListener('click', function () {
       state.tab = btn.getAttribute('data-tab');
       state.page = 1;
+      state.dailyPage = 1;
       render();
     });
   });
@@ -1376,13 +2408,51 @@
     });
   }
 
-  fetch(DATA_URL, { cache: 'no-cache' })
-    .then(function (resp) {
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      return resp.json();
-    })
-    .then(function (data) {
-      dataset = data;
+  function initDailyDefaultsFromDataset() {
+    PROTOCOL_ORDER.forEach(function (proto) {
+      if (!state.primaryObj[proto]) {
+        var dMeta = getDailyObjectMeta(proto);
+        var allObjs = dMeta.primary.concat(dMeta.competitors);
+        if (allObjs.length > 0) state.primaryObj[proto] = allObjs[0].id;
+      }
+    });
+  }
+
+  function ensureDailyDataset() {
+    if (dailyLoadState === 'loaded' || dailyLoadState === 'failed') {
+      return dailyLoadPromise || Promise.resolve(dailyDataset);
+    }
+    if (dailyLoadPromise) return dailyLoadPromise;
+    dailyLoadState = 'loading';
+    dailyLoadPromise = fetch(DAILY_DATA_URL, { cache: 'no-cache' })
+      .then(function (resp) {
+        if (!resp.ok) return null;
+        return resp.json();
+      })
+      .catch(function () { return null; })
+      .then(function (maybeDaily) {
+        dailyDataset = (maybeDaily && Array.isArray(maybeDaily.runs)) ? maybeDaily : null;
+        dailyLoadState = dailyDataset ? 'loaded' : 'failed';
+        initDailyDefaultsFromDataset();
+        if (dataset && state.view === VIEW_DAILY) render();
+        return dailyDataset;
+      });
+    return dailyLoadPromise;
+  }
+
+  var initialViewIsDaily = false;
+  try {
+    initialViewIsDaily = new URLSearchParams(window.location.search).get('view') === VIEW_DAILY;
+  } catch (e) { /* ignore */ }
+
+  var indexPromise = fetch(DATA_URL, { cache: 'no-cache' }).then(function (resp) {
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return resp.json();
+  });
+
+  (initialViewIsDaily ? Promise.all([indexPromise, ensureDailyDataset()]) : indexPromise.then(function (d) { return [d]; }))
+    .then(function (results) {
+      dataset = results[0];
       initDefaultsFromDataset();
       render();
     })
