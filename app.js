@@ -10,6 +10,7 @@
   var SLOT_OFF_PEAK = 'off_peak';
   var SLOT_PEAK = 'peak';
   var SLOT_LABELS = { off_peak: '低峰', peak: '高峰' };
+  var SLOT_DEFAULT_TIMES = { off_peak: '09:15', peak: '21:15' };
   var DAILY_FAILED_STATUSES = { failed: true, cancelled: true, interrupted: true };
   var DEFAULT_DAILY_DAYS = 7;
   var DEFAULT_DAILY_PAGE_SIZE = 6;
@@ -190,9 +191,19 @@
     }).filter(function (m) { return !!m.date; });
   }
 
+  function slotScheduledTime(slot) {
+    if (dailyDataset && Array.isArray(dailyDataset.slots)) {
+      for (var i = 0; i < dailyDataset.slots.length; i++) {
+        var s = dailyDataset.slots[i];
+        if (s && s.id === slot && s.scheduled_time) return String(s.scheduled_time);
+      }
+    }
+    return SLOT_DEFAULT_TIMES[slot] || '';
+  }
+
   function runSlotEpochMs(r) {
     if (!r || !r.date) return NaN;
-    var t = r.scheduledTime || (r.slot === SLOT_PEAK ? '21:15' : '08:15');
+    var t = r.scheduledTime || slotScheduledTime(r.slot) || SLOT_DEFAULT_TIMES.off_peak;
     return Date.parse(r.date + 'T' + t + ':00+08:00');
   }
 
@@ -1066,7 +1077,7 @@
       '</section>' +
       '<div class="empty-panel">' +
         '<h2>暂无已同步的每日定时批次</h2>' +
-        '<p>每日 08:15（低峰）与 21:15（高峰）定时任务完成后自动同步展示。</p>' +
+        '<p>每日 ' + esc(slotScheduledTime(SLOT_OFF_PEAK)) + '（低峰）与 ' + esc(slotScheduledTime(SLOT_PEAK)) + '（高峰）定时任务完成后自动同步展示。</p>' +
         '<div class="empty-actions">' +
           '<button type="button" class="tool-btn" data-view="release">切换至发布版本</button>' +
           '<a class="btn-primary" href="https://github.com/qbox/linx-benchmark/actions" target="_blank" rel="noopener">GitHub Actions ↗</a>' +
@@ -1144,14 +1155,18 @@
       '<div><span class="env-label">同批竞品</span><span class="env-val" title="' + esc(compNames) + '">' + esc(compNames) + '</span></div>' +
     '</section>';
 
+    var offPeakTime = slotScheduledTime(SLOT_OFF_PEAK);
+    var peakTime = slotScheduledTime(SLOT_PEAK);
+    var offPeakKpiTime = (latestOff && latestOff.run.scheduledTime) ? latestOff.run.scheduledTime : offPeakTime;
+    var peakKpiTime = (latestPeak && latestPeak.run.scheduledTime) ? latestPeak.run.scheduledTime : peakTime;
     html += '<section class="daily-kpi-strip" aria-label="定时概览">' +
       '<div class="daily-kpi-card">' +
-        '<div class="daily-kpi-head"><span class="daily-kpi-label">最近低峰 · 端到端首音</span><span class="slot-badge slot-off-peak">低峰 08:15</span></div>' +
+        '<div class="daily-kpi-head"><span class="daily-kpi-label">最近低峰 · 端到端首音</span><span class="slot-badge slot-off-peak">低峰 ' + esc(offPeakKpiTime) + '</span></div>' +
         '<div class="daily-kpi-val">' + esc(formatVal(offVal, e2eDef.unit)) + '</div>' +
         '<div class="daily-kpi-sub"><span class="mono">' + esc(latestOff ? latestOff.run.date.slice(5) : '—') + '</span>' + (firstComp && offCompVal ? '<span>· ' + esc(firstComp.name.split(' ')[0]) + ' ' + esc(formatVal(offCompVal, 'ms')) + '</span>' : '') + '</div>' +
       '</div>' +
       '<div class="daily-kpi-card">' +
-        '<div class="daily-kpi-head"><span class="daily-kpi-label">最近高峰 · 端到端首音</span><span class="slot-badge slot-peak">高峰 21:15</span></div>' +
+        '<div class="daily-kpi-head"><span class="daily-kpi-label">最近高峰 · 端到端首音</span><span class="slot-badge slot-peak">高峰 ' + esc(peakKpiTime) + '</span></div>' +
         '<div class="daily-kpi-val">' + esc(formatVal(peakVal, e2eDef.unit)) + '</div>' +
         '<div class="daily-kpi-sub"><span class="mono">' + esc(latestPeak ? latestPeak.run.date.slice(5) : '—') + '</span>' + (firstComp && peakCompVal ? '<span>· ' + esc(firstComp.name.split(' ')[0]) + ' ' + esc(formatVal(peakCompVal, 'ms')) + '</span>' : '') + '</div>' +
       '</div>' +
@@ -1182,8 +1197,8 @@
         '</div></div>' +
         '<div class="field-group"><span class="ctrl-label">时段筛选</span><div class="seg-inline">' +
           '<button type="button" class="' + (state.slotFilter === SLOT_ALL ? 'active' : '') + '" data-slot="all">全部时段</button>' +
-          '<button type="button" class="' + (state.slotFilter === SLOT_OFF_PEAK ? 'active' : '') + '" data-slot="off_peak">低峰 08:15</button>' +
-          '<button type="button" class="' + (state.slotFilter === SLOT_PEAK ? 'active' : '') + '" data-slot="peak">高峰 21:15</button>' +
+          '<button type="button" class="' + (state.slotFilter === SLOT_OFF_PEAK ? 'active' : '') + '" data-slot="off_peak">低峰 ' + esc(offPeakTime) + '</button>' +
+          '<button type="button" class="' + (state.slotFilter === SLOT_PEAK ? 'active' : '') + '" data-slot="peak">高峰 ' + esc(peakTime) + '</button>' +
         '</div></div>' +
         '<label class="field-group"><span class="ctrl-label">每页显示</span><select id="dailyPageSizeSelect">' +
           '<option value="6"' + (state.dailyPageSize === 6 ? ' selected' : '') + '>6</option>' +
@@ -1478,8 +1493,8 @@
       '<div class="card-heading">' +
         '<div><p class="eyebrow">Daily trend view</p><h2>' + esc(mDef.short_label || (mDef.scene + ' · ' + mDef.label)) + '<span class="trend-unit-hint">' + esc(unitHint) + '</span>' + trendModeHtml + '</h2></div>' +
         '<div class="chart-legend-note">' +
-          '<span class="legend-marker"><i class="legend-dot legend-dot-off"></i>低峰 08:15（空心）</span>' +
-          '<span class="legend-marker"><i class="legend-dot legend-dot-peak"></i>高峰 21:15（实心）</span>' +
+          '<span class="legend-marker"><i class="legend-dot legend-dot-off"></i>低峰 ' + esc(slotScheduledTime(SLOT_OFF_PEAK)) + '</span>' +
+          '<span class="legend-marker"><i class="legend-dot legend-dot-peak"></i>高峰 ' + esc(slotScheduledTime(SLOT_PEAK)) + '</span>' +
           '<span class="legend-marker"><i class="legend-rel-line"></i>发版节点</span>' +
         '</div>' +
       '</div>' +
