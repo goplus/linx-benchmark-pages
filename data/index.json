@@ -1,6 +1,6 @@
 {
   "schema_version": "benchmark-pages-v1",
-  "generated_at": "2026-12-20T01:48:54Z",
+  "generated_at": "2026-12-20T13:50:40Z",
   "environment": "production",
   "benchmark_base_url": "https://e-bench.qiniu.io",
   "protocols": [
