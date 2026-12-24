@@ -12,6 +12,7 @@
   var CN_BEH_INT_ALL = '__int_all__';
   var EN_BEH_INT = 'user_interruption';
   var EP_LINX_XIAOZHI = 'linxd-xiaozhi-ws';
+  var EP_LINX_XIAOZHI_SEMANTIC = 'linxd-xiaozhi-ws-semantic';
   var EP_XZME_XIAOZHI = 'xzme-xiaozhi-ws';
 
   var CN_TASK_META = [
@@ -51,6 +52,7 @@
 
   var ENDPOINT_ORDER = [
     EP_LINX_XIAOZHI,
+    EP_LINX_XIAOZHI_SEMANTIC,
     EP_XZME_XIAOZHI,
     'doubao-realtime-ws',
     'moss-realtime-ws',
@@ -62,6 +64,7 @@
 
   var ENDPOINT_COLORS = {
     'linxd-xiaozhi-ws': '#2563EB',
+    'linxd-xiaozhi-ws-semantic': '#4F46E5',
     'linxd-realtime-ws-qwen-flash': '#0D9488',
     'linxd-realtime-ws': '#6C8EF2',
     'xzme-xiaozhi-ws': '#9333EA',
@@ -177,6 +180,7 @@
     else if (ep.id === 'doubao-realtime-ws') title = '豆包';
     else if (ep.id === 'moss-realtime-ws') title = 'MOSS-Live 1.1';
     else if (ep.id === EP_LINX_XIAOZHI) title = '灵矽 Xiaozhi';
+    else if (ep.id === EP_LINX_XIAOZHI_SEMANTIC) title = '灵矽 Xiaozhi semantic';
     else if (ep.id === EP_XZME_XIAOZHI) title = '小智官方';
     else if (ep.id === 'linxd-realtime-ws-qwen-flash' || ep.id === 'linxd-realtime-ws') title = '灵矽 Realtime';
     else title = ep.brand || ep.id;
