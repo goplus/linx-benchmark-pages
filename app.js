@@ -3,6 +3,8 @@
 
   var DATA_URL = 'data/index.json';
   var DAILY_DATA_URL = 'data/daily.json';
+  var FULL_DUPLEX_DATA_URL = 'data/full_duplex.json';
+  var TAB_FULL_DUPLEX = 'full_duplex';
   var PROTOCOL_ORDER = ['xiaozhi', 'realtime'];
   var VIEW_RELEASE = 'release';
   var VIEW_DAILY = 'daily';
@@ -26,9 +28,18 @@
   };
 
   var dataset = null;
+  var indexLoadFailed = false;
+  var indexLoadErrorMsg = '';
   var dailyDataset = null;
   var dailyLoadState = 'idle'; // 'idle' | 'loading' | 'loaded' | 'failed'
   var dailyLoadPromise = null;
+  var fullDuplexDataset = null;
+  var fullDuplexLoadState = 'idle'; // 'idle' | 'loading' | 'loaded' | 'failed'
+  var fullDuplexLoadPromise = null;
+  var fullDuplexApi = (typeof window !== 'undefined' && window.BenchmarkFullDuplex)
+    ? window.BenchmarkFullDuplex
+    : (typeof globalThis !== 'undefined' ? globalThis.BenchmarkFullDuplex : null);
+  var fullDuplexState = fullDuplexApi ? fullDuplexApi.createState((typeof window !== 'undefined' && window.location) ? window.location.search : '') : null;
   var state = {
     tab: 'xiaozhi',
     view: VIEW_RELEASE,
@@ -513,10 +524,12 @@
     try {
       var qs = new URLSearchParams(window.location.search);
       var qTab = qs.get('tab');
-      var hasExplicitTab = qTab === 'xiaozhi' || qTab === 'realtime' || qTab === 'overview';
+      var hasExplicitTab = qTab === 'xiaozhi' || qTab === 'realtime' || qTab === 'overview' || qTab === TAB_FULL_DUPLEX;
       if (hasExplicitTab) state.tab = qTab;
-      var qView = qs.get('view');
-      if (qView === VIEW_DAILY || qView === VIEW_RELEASE) state.view = qView;
+      if (state.tab !== TAB_FULL_DUPLEX) {
+        var qView = qs.get('view');
+        if (qView === VIEW_DAILY || qView === VIEW_RELEASE) state.view = qView;
+      }
       var qSlot = qs.get('slot');
       if (qSlot === SLOT_ALL || qSlot === SLOT_OFF_PEAK || qSlot === SLOT_PEAK) state.slotFilter = qSlot;
       var qDays = parseInt(qs.get('days'), 10);
@@ -2051,11 +2064,35 @@
     if (!app) return;
 
     document.querySelectorAll('.nav-tab').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-tab') === state.tab);
+      var isActive = btn.getAttribute('data-tab') === state.tab;
+      btn.classList.toggle('active', isActive);
+      if (isActive) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
 
+    var rawJsonLink = document.getElementById('footerRawJsonLink');
+    if (rawJsonLink) {
+      rawJsonLink.href = state.tab === TAB_FULL_DUPLEX ? FULL_DUPLEX_DATA_URL : DATA_URL;
+    }
+
+    if (state.tab === TAB_FULL_DUPLEX) {
+      syncBrandTitle();
+      if (fullDuplexLoadState === 'idle') ensureFullDuplexDataset();
+      if (fullDuplexApi && fullDuplexState) {
+        app.innerHTML = fullDuplexApi.renderHtml(fullDuplexDataset, fullDuplexLoadState, fullDuplexState);
+        fullDuplexApi.bindEvents(app, fullDuplexDataset, fullDuplexState, render, showToast);
+      } else {
+        app.innerHTML = renderEmptyState('暂无全双工基准数据', '未加载全双工前端模块（full_duplex.js）。');
+      }
+      return;
+    }
+
     if (!dataset) {
-      app.innerHTML = renderEmptyState('正在加载基准测试数据…', '读取 data/index.json');
+      if (indexLoadFailed) {
+        app.innerHTML = renderEmptyState('无法加载基准测试数据', '请确认 GitHub Pages 已完成首次数据同步（' + (indexLoadErrorMsg || 'fetch error') + '）。');
+      } else {
+        app.innerHTML = renderEmptyState('正在加载基准测试数据…', '读取 data/index.json');
+      }
       return;
     }
 
@@ -2400,11 +2437,14 @@
     }
   }
 
+  var userPickedTab = false;
   document.querySelectorAll('.nav-tab').forEach(function (btn) {
     btn.addEventListener('click', function () {
+      userPickedTab = true;
       state.tab = btn.getAttribute('data-tab');
       state.page = 1;
       state.dailyPage = 1;
+      if (state.tab === TAB_FULL_DUPLEX) ensureFullDuplexDataset();
       render();
     });
   });
@@ -2455,9 +2495,33 @@
     return dailyLoadPromise;
   }
 
+  function ensureFullDuplexDataset() {
+    if (fullDuplexLoadState === 'loaded' || fullDuplexLoadState === 'failed') {
+      return fullDuplexLoadPromise || Promise.resolve(fullDuplexDataset);
+    }
+    if (fullDuplexLoadPromise) return fullDuplexLoadPromise;
+    fullDuplexLoadState = 'loading';
+    fullDuplexLoadPromise = fetch(FULL_DUPLEX_DATA_URL, { cache: 'no-cache' })
+      .then(function (resp) {
+        if (!resp.ok) return null;
+        return resp.json();
+      })
+      .catch(function () { return null; })
+      .then(function (maybeFd) {
+        fullDuplexDataset = (maybeFd && maybeFd.suites && typeof maybeFd.suites === 'object') ? maybeFd : null;
+        fullDuplexLoadState = fullDuplexDataset ? 'loaded' : 'failed';
+        if (state.tab === TAB_FULL_DUPLEX) render();
+        return fullDuplexDataset;
+      });
+    return fullDuplexLoadPromise;
+  }
+
   var initialViewIsDaily = false;
+  var initialTabIsFullDuplex = false;
   try {
-    initialViewIsDaily = new URLSearchParams(window.location.search).get('view') === VIEW_DAILY;
+    var initQs = new URLSearchParams(window.location.search);
+    initialTabIsFullDuplex = initQs.get('tab') === TAB_FULL_DUPLEX;
+    initialViewIsDaily = !initialTabIsFullDuplex && initQs.get('view') === VIEW_DAILY;
   } catch (e) { /* ignore */ }
 
   var indexPromise = fetch(DATA_URL, { cache: 'no-cache' }).then(function (resp) {
@@ -2465,16 +2529,35 @@
     return resp.json();
   });
 
-  (initialViewIsDaily ? Promise.all([indexPromise, ensureDailyDataset()]) : indexPromise.then(function (d) { return [d]; }))
-    .then(function (results) {
-      dataset = results[0];
-      initDefaultsFromDataset();
-      render();
-    })
-    .catch(function (err) {
-      var app = document.getElementById('app');
-      if (app) {
-        app.innerHTML = renderEmptyState('无法加载基准测试数据', '请确认 GitHub Pages 已完成首次数据同步（' + (err && err.message ? err.message : 'fetch error') + '）。');
-      }
-    });
+  if (initialTabIsFullDuplex) {
+    state.tab = TAB_FULL_DUPLEX;
+    ensureFullDuplexDataset();
+    indexPromise
+      .then(function (d) {
+        dataset = d;
+        var prevTab = state.tab;
+        initDefaultsFromDataset();
+        state.tab = prevTab;
+        render();
+      })
+      .catch(function (err) {
+        indexLoadFailed = true;
+        indexLoadErrorMsg = err && err.message ? err.message : 'fetch error';
+        render();
+      });
+  } else {
+    (initialViewIsDaily ? Promise.all([indexPromise, ensureDailyDataset()]) : indexPromise.then(function (d) { return [d]; }))
+      .then(function (results) {
+        dataset = results[0];
+        var currentTab = state.tab;
+        initDefaultsFromDataset();
+        if (userPickedTab) state.tab = currentTab;
+        render();
+      })
+      .catch(function (err) {
+        indexLoadFailed = true;
+        indexLoadErrorMsg = err && err.message ? err.message : 'fetch error';
+        render();
+      });
+  }
 })();
