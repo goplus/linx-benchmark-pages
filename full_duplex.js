@@ -1243,7 +1243,7 @@
             '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-respond)"></i>C_RESPOND 回应</span>' +
             '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-resume)"></i>C_RESUME 续讲</span>' +
             '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-uncertain)"></i>C_UNCERTAIN 未听清</span>' +
-            '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-unknown)"></i>C_UNKNOWN 无效/静默</span>' +
+            '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-unknown)"></i>C_UNKNOWN 无新段 / 静默</span>' +
             (cnBehN ? '<span class="fd-beh-legend-n">n=' + cnBehN + '</span>' : '') +
           '</div>' +
           renderBehaviorBarsSvg(behRows, cnBehIsInterrupt) +
@@ -1542,7 +1542,7 @@
             '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-respond)"></i>C_RESPOND 回应</span>' +
             '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-resume)"></i>C_RESUME 续讲</span>' +
             '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-uncertain)"></i>C_UNCERTAIN 未听清</span>' +
-            '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-unknown)"></i>C_UNKNOWN 无效/静默</span>' +
+            '<span class="fd-beh-legend-item"><i class="fd-beh-dot" style="background:var(--beh-unknown)"></i>C_UNKNOWN 无新段 / 未检出</span>' +
             (enBehN ? '<span class="fd-beh-legend-n">n=' + enBehN + '</span>' : '') +
           '</div>' +
           renderBehaviorBarsSvg(behRows, enBehIsInterrupt) +
