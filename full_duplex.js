@@ -10,6 +10,8 @@
   var TIER_ALL = 'all';
   var TIER_SMOKE = 'smoke';
   var TIER_ANY = 'any';
+  var TRIGGER_RELEASE = 'release';
+  var SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/;
   var CN_BEH_INT_ALL = '__int_all__';
   var EN_BEH_INT = 'user_interruption';
   var EP_LINX_XIAOZHI = 'linxd-xiaozhi-ws';
@@ -99,6 +101,8 @@
       tradeoffMode: TRADEOFF_PAUSE_RESP,
       batchId: { en: '', cn: '' },
       preferredTier: '',
+      preferredVer: '',
+      preferredBatch: '',
       abPick: { cn: { a: null, b: null }, en: { a: null, b: null } },
       behScene: { cn: CN_BEH_INT_ALL, en: EN_BEH_INT },
       showPaperRef: false,
@@ -121,27 +125,31 @@
       if (qView === SUBVIEW_CHARTS || qView === SUBVIEW_MATRIX) st.subView = qView;
       var qTier = qs.get('tier');
       if (qTier === TIER_ALL || qTier === TIER_SMOKE) st.preferredTier = qTier;
+      var qVer = qs.get('ver');
+      if (qVer) st.preferredVer = qVer.trim();
+      var qBatch = qs.get('batch');
+      if (qBatch) st.preferredBatch = qBatch.trim();
     } catch (e) { /* ignore */ }
     return st;
   }
 
-  function syncDefaultsFromData(st, data) {
-    var suites = (data && data.suites) || {};
-    var enList = Array.isArray(suites.en) ? suites.en : [];
-    var cnList = Array.isArray(suites.cn) ? suites.cn : [];
-    if (!st.batchId.en && enList.length) {
-      var enPref = (st.lang === LANG_EN && st.preferredTier) ? st.preferredTier : TIER_ALL;
-      st.batchId.en = defaultBatchId(enList, enPref);
-    }
-    if (!st.batchId.cn && cnList.length) {
-      var cnPref = (st.lang === LANG_CN && st.preferredTier) ? st.preferredTier : TIER_SMOKE;
-      st.batchId.cn = defaultBatchId(cnList, cnPref);
-    }
-    if (st.lang === LANG_EN && !enList.length && cnList.length) st.lang = LANG_CN;
-    if (st.lang === LANG_CN && !cnList.length && enList.length) st.lang = LANG_EN;
+  function isReleaseBatch(b) {
+    return !!(b && (b.trigger_source === TRIGGER_RELEASE || b.version));
   }
 
-  function getBatches(data, lang) {
+  function isSafeHttpsUrl(url) {
+    return typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url.trim());
+  }
+
+  function getReleaseBatches(data, lang) {
+    var relSuites = (data && data.release_suites) || {};
+    var list = Array.isArray(relSuites[lang]) ? relSuites[lang].slice() : [];
+    // release_suites is stored oldest->newest for trend charts; show newest release first in dropdown.
+    list.reverse();
+    return list;
+  }
+
+  function getManualBatches(data, lang) {
     var suites = (data && data.suites) || {};
     var list = Array.isArray(suites[lang]) ? suites[lang].slice() : [];
     if (lang === LANG_EN) {
@@ -151,6 +159,71 @@
       });
     }
     return list;
+  }
+
+  function getBatches(data, lang) {
+    var rel = getReleaseBatches(data, lang);
+    var man = getManualBatches(data, lang);
+    if (!rel.length) return man;
+    var seen = {};
+    var out = [];
+    rel.concat(man).forEach(function (b) {
+      if (!b || !b.id || seen[b.id]) return;
+      seen[b.id] = true;
+      out.push(b);
+    });
+    return out;
+  }
+
+  function pickDefaultBatchForLang(data, lang, st) {
+    var all = getBatches(data, lang);
+    if (!all.length) return '';
+    if (st.lang === lang && st.preferredBatch) {
+      var byId = all.find(function (b) { return b.id === st.preferredBatch; });
+      if (byId) return byId.id;
+    }
+    if (st.lang === lang && st.preferredVer) {
+      var byVer = getReleaseBatches(data, lang).find(function (b) { return b.version === st.preferredVer; });
+      if (byVer) return byVer.id;
+    }
+    var prefTier = (st.lang === lang && st.preferredTier)
+      ? st.preferredTier
+      : (lang === LANG_EN ? TIER_ALL : TIER_SMOKE);
+    var manual = getManualBatches(data, lang);
+    if (manual.length) return defaultBatchId(manual, prefTier);
+    return defaultBatchId(all, prefTier);
+  }
+
+  function compareReleaseVersion(aVer, bVer) {
+    var am = SEMVER_RE.exec(String(aVer || '').trim());
+    var bm = SEMVER_RE.exec(String(bVer || '').trim());
+    if (am && bm) {
+      for (var i = 1; i <= 3; i++) {
+        var diff = parseInt(am[i], 10) - parseInt(bm[i], 10);
+        if (diff !== 0) return diff;
+      }
+    }
+    return String(aVer || '').localeCompare(String(bVer || ''));
+  }
+
+  function isBatchVersionSub(sub, batch) {
+    var text = String(sub || '').trim();
+    if (!text) return false;
+    if (batch && batch.version && text === String(batch.version).trim()) return true;
+    return SEMVER_RE.test(text);
+  }
+
+  function syncDefaultsFromData(st, data) {
+    var enList = getBatches(data, LANG_EN);
+    var cnList = getBatches(data, LANG_CN);
+    if (st.lang === LANG_EN && !enList.length && cnList.length) st.lang = LANG_CN;
+    if (st.lang === LANG_CN && !cnList.length && enList.length) st.lang = LANG_EN;
+    if (!st.batchId.en && enList.length) {
+      st.batchId.en = pickDefaultBatchForLang(data, LANG_EN, st);
+    }
+    if (!st.batchId.cn && cnList.length) {
+      st.batchId.cn = pickDefaultBatchForLang(data, LANG_CN, st);
+    }
   }
 
   function getActiveBatch(data, st) {
@@ -168,7 +241,10 @@
     if (m.indexOf('qwen3.8-omni-flash') !== -1) return 'qwen3.8-omni-flash';
     if (m.indexOf('seeduplex-3.0') !== -1 || m.indexOf('seeduplex-1.2.6.1') !== -1) return 'seeduplex-3.0';
     if (m.indexOf('moss-live-1.1') !== -1) return 'moss-live-1.1';
-    return m.replace(/\s*\(.*?\)\s*/g, '').trim();
+    var stripped = m.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    var verBracket = stripped.match(/\[([^\]]+)\]\s*$/);
+    if (verBracket && stripped.indexOf('linxd-') === 0) return verBracket[1];
+    return stripped;
   }
 
   function cleanEndpoint(ep) {
@@ -214,12 +290,20 @@
   function cleanBatchOptionLabel(b) {
     var runDate = b.date || String(b.id || '').replace(/^(cn|en)-/, '');
     var tierLabel = b.tier === TIER_ALL ? String(b.tier_label || '').replace(/^all/, 'full') : b.tier_label;
+    if (isReleaseBatch(b) && b.version) {
+      return b.version + (runDate ? ' · ' + runDate : '') + (tierLabel ? ' · ' + tierLabel : '');
+    }
     return runDate + (tierLabel ? ' · ' + tierLabel : '');
   }
 
   function shortAsrLabel(asr) {
     if (!asr) return '—';
-    if (asr.indexOf('parakeet-tdt-0.6b-v2') !== -1) return 'parakeet-tdt-0.6b-v2 (MLX)';
+    if (asr.indexOf('parakeet-tdt-0.6b-v2') !== -1) {
+      var low = asr.toLowerCase();
+      if (low.indexOf('onnx') !== -1) return 'parakeet-tdt-0.6b-v2 (ONNX)';
+      if (low.indexOf('mlx') !== -1) return 'parakeet-tdt-0.6b-v2 (MLX)';
+      return 'parakeet-tdt-0.6b-v2';
+    }
     if (asr.indexOf('paraformer-zh') !== -1) return 'FunASR paraformer-zh v2.0.4';
     return asr;
   }
@@ -325,10 +409,25 @@
         '<button type="button" data-fd-subview="' + SUBVIEW_CHARTS + '" class="' + (st.subView === SUBVIEW_CHARTS ? 'active' : '') + '">图表总览</button>' +
       '</div>';
 
-    var batchOpts = batches.map(function (b) {
+    var relBatches = batches.filter(isReleaseBatch);
+    var manBatches = batches.filter(function (b) { return !isReleaseBatch(b); });
+    var optHtml = function (b) {
       return '<option value="' + esc(b.id) + '"' + (b.id === batch.id ? ' selected' : '') + '>' +
         esc(cleanBatchOptionLabel(b)) + '</option>';
-    }).join('');
+    };
+    var batchOpts;
+    if (relBatches.length && manBatches.length) {
+      batchOpts = '<optgroup label="正式发版">' + relBatches.map(optHtml).join('') + '</optgroup>' +
+        '<optgroup label="手动横评">' + manBatches.map(optHtml).join('') + '</optgroup>';
+    } else if (relBatches.length) {
+      batchOpts = '<optgroup label="正式发版">' + relBatches.map(optHtml).join('') + '</optgroup>';
+    } else {
+      batchOpts = batches.map(optHtml).join('');
+    }
+
+    var releaseLinkHtml = (isReleaseBatch(batch) && isSafeHttpsUrl(batch.release_url))
+      ? '<a class="fd-release-link" href="' + esc(batch.release_url) + '" target="_blank" rel="noopener noreferrer">Release ' + esc(batch.version || '') + ' ↗</a>'
+      : '';
 
     return '<section class="environment-bar">' +
       '<div>' +
@@ -342,7 +441,7 @@
       '<div>' +
         '<span class="env-label">评测批次</span>' +
         '<select id="fdBatchSelect" class="fd-select" aria-label="选择评测批次">' + batchOpts + '</select>' +
-        '<div class="fd-env-sub" title="' + esc(batch.dataset_version) + '">' + esc(batch.benchmark) + '</div>' +
+        '<div class="fd-env-sub" title="' + esc(batch.dataset_version) + '">' + esc(batch.benchmark) + releaseLinkHtml + '</div>' +
       '</div>' +
       '<div>' +
         '<span class="env-label">评分模型</span>' +
@@ -990,7 +1089,14 @@
     filtered.sort(function (a, b) {
       var cmp = String(a.date || '').localeCompare(String(b.date || ''));
       if (cmp !== 0) return cmp;
+      var aRel = isReleaseBatch(a) ? 1 : 0;
+      var bRel = isReleaseBatch(b) ? 1 : 0;
+      if (aRel !== bRel) return aRel - bRel;
       if (a.tier !== b.tier) return a.tier === TIER_ALL ? -1 : 1;
+      if (aRel && bRel) {
+        var verCmp = compareReleaseVersion(a.version || a.id, b.version || b.id);
+        if (verCmp !== 0) return verCmp;
+      }
       return String(a.id || '').localeCompare(String(b.id || ''));
     });
     if (st.trendRange > 0 && filtered.length > st.trendRange) {
@@ -1076,9 +1182,10 @@
       var x = xOf(i);
       var isCur = b.id === activeBatchId;
       var shortDate = String(b.date || '').length >= 10 ? String(b.date).slice(5) : String(b.date || b.id);
-      var tierTxt = fdTrendBatchTierLabel(b.tier);
-      p.push('<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 20) + '" text-anchor="middle" fill="' + (isCur ? '#1D4ED8' : '#0F172A') + '" font-size="12" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">' + esc(shortDate) + '</text>');
-      p.push('<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 35) + '" text-anchor="middle" fill="#64748B" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">' + esc(tierTxt) + '</text>');
+      var primaryLbl = (isReleaseBatch(b) && b.version) ? b.version : shortDate;
+      var subLbl = (isReleaseBatch(b) && b.version) ? (shortDate + ' · ' + fdTrendBatchTierLabel(b.tier)) : fdTrendBatchTierLabel(b.tier);
+      p.push('<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 20) + '" text-anchor="middle" fill="' + (isCur ? '#1D4ED8' : '#0F172A') + '" font-size="12" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">' + esc(primaryLbl) + '</text>');
+      p.push('<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 35) + '" text-anchor="middle" fill="#64748B" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">' + esc(subLbl) + '</text>');
     });
 
     var orderedSeries = seriesList.filter(function (s) { return s.dashed; })
@@ -1168,7 +1275,13 @@
     var epMap = {};
     tierBatches.forEach(function (b) {
       (b.endpoints || []).forEach(function (ep) {
-        if (!epMap[ep.id]) epMap[ep.id] = cleanEndpoint(ep);
+        var cleaned = cleanEndpoint(ep);
+        var stableSub = isBatchVersionSub(cleaned.modelSub, b) ? '' : cleaned.modelSub;
+        if (!epMap[ep.id]) {
+          epMap[ep.id] = Object.assign({}, cleaned, { modelSub: stableSub });
+        } else if (!epMap[ep.id].modelSub && stableSub) {
+          epMap[ep.id].modelSub = stableSub;
+        }
       });
     });
     var epList = Object.keys(epMap).map(function (id) { return epMap[id]; }).sort(function (a, b) {
@@ -2302,15 +2415,24 @@
           });
           var b = trCtx.batches[idx];
           if (!b) return;
+          var batchEpMap = {};
+          (b.endpoints || []).forEach(function (ep) {
+            batchEpMap[ep.id] = cleanEndpoint(ep);
+          });
           var rowsHtml = '';
           trCtx.seriesList.forEach(function (s) {
             if (trHidden[s.id]) return;
             var r = b.results && b.results[s.id];
             var v = r ? fdTrendVal(trCtx.mDef.getter(r), trCtx.mDef.unit) : null;
             if (v === null) return;
-            rowsHtml += '<div class="tt-row"><span class="fd-trend-tt-series"><i style="background:' + esc(s.color) + '"></i>' + endpointTitleHtml({ label: s.name, modelSub: s.subName }) + '</span><strong>' + esc(fdTrendFmt(v, trCtx.mDef.unit)) + '</strong></div>';
+            var hoveredEp = batchEpMap[s.id];
+            var rowSub = hoveredEp ? hoveredEp.modelSub : s.subName;
+            rowsHtml += '<div class="tt-row"><span class="fd-trend-tt-series"><i style="background:' + esc(s.color) + '"></i>' + endpointTitleHtml({ label: s.name, modelSub: rowSub }) + '</span><strong>' + esc(fdTrendFmt(v, trCtx.mDef.unit)) + '</strong></div>';
           });
-          trTip.innerHTML = '<div class="tt-title">' + esc(b.date) + ' · ' + esc(fdTrendBatchTierLabel(b.tier)) + '</div>' + (rowsHtml || '<div class="tt-row"><span>暂无可见数据</span></div>');
+          var ttHead = (isReleaseBatch(b) && b.version)
+            ? (b.version + ' · ' + b.date + ' · ' + fdTrendBatchTierLabel(b.tier))
+            : (b.date + ' · ' + fdTrendBatchTierLabel(b.tier));
+          trTip.innerHTML = '<div class="tt-title">' + esc(ttHead) + '</div>' + (rowsHtml || '<div class="tt-row"><span>暂无可见数据</span></div>');
           trTip.style.display = 'block';
           positionChartTooltip(trTip, trWrap, ev);
         });
