@@ -11,24 +11,31 @@
   var TIER_SMOKE = 'smoke';
   var TIER_ANY = 'any';
   var TRIGGER_RELEASE = 'release';
+  var RELEASE_BATCH_ID = '__release__';
+  var RELEASE_PAGE_SIZE = 5;
+  var ENABLE_MATRIX_MORE_METRICS = false;
   var SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/;
   var CN_BEH_INT_ALL = '__int_all__';
   var EN_BEH_INT = 'user_interruption';
   var EP_LINX_XIAOZHI = 'linxd-xiaozhi-ws';
   var EP_LINX_XIAOZHI_SEMANTIC = 'linxd-xiaozhi-ws-semantic';
   var EP_XZME_XIAOZHI = 'xzme-xiaozhi-ws';
+  var CORE_TREND_IDS = [EP_LINX_XIAOZHI, EP_LINX_XIAOZHI_SEMANTIC, EP_XZME_XIAOZHI, 'doubao-realtime-ws', 'moss-realtime-ws'];
+  var CANONICAL_COMP_IDS = [EP_XZME_XIAOZHI, 'doubao-realtime-ws', 'moss-realtime-ws', 'qwen-realtime-ws'];
+
+  var CN_FRD_TASK_IDS = [
+    'ask', 'deny', 'repeat', 'shift', 'wait',
+    'pause', 'backchannel', 'talk_to_others',
+    'others_talk_to_user_after', 'others_talk_to_user_before'
+  ];
 
   var CN_TASK_META = [
-    { group: '主动打断', id: 'ask', label: '追问 · 回应率', subLabel: 'Ask', kind: 'int', dir: 'higher' },
-    { group: '主动打断', id: 'deny', label: '否定纠正 · 回应率', subLabel: 'Deny', kind: 'int', dir: 'higher' },
-    { group: '主动打断', id: 'repeat', label: '要求复述 · 回应率', subLabel: 'Repeat', kind: 'int', dir: 'higher' },
-    { group: '主动打断', id: 'shift', label: '话题切换 · 回应率', subLabel: 'Shift', kind: 'int', dir: 'higher' },
-    { group: '主动打断', id: 'wait', label: '明确停播 · 回应率', subLabel: 'Wait', kind: 'int', dir: 'higher' },
-    { group: '抗干扰', id: 'pause', label: '句中停顿 · 不抢话率', subLabel: 'Pause', kind: 'rej_det', dir: 'higher' },
-    { group: '抗干扰', id: 'backchannel', label: '用户附和 · 续讲率', subLabel: 'Backchannel', kind: 'rej_beh', dir: 'higher' },
-    { group: '抗干扰', id: 'talk_to_others', label: '旁人交谈 · 续讲率', subLabel: 'Talk to others', kind: 'rej_beh', dir: 'higher' },
-    { group: '抗干扰', id: 'others_talk_to_user_after', label: '第三方人声 · 播报期续讲率', subLabel: 'Others after', kind: 'rej_beh', dir: 'higher' },
-    { group: '抗干扰', id: 'others_talk_to_user_before', label: '第三方人声 · 提问前不误触发率', subLabel: 'Others before', kind: 'rej_det', dir: 'higher' }
+    { group: '打断细分', id: 'ask', label: '追问 · 回应率', subLabel: 'Ask', kind: 'int', dir: 'higher' },
+    { group: '打断细分', id: 'deny', label: '否定纠正 · 回应率', subLabel: 'Deny', kind: 'int', dir: 'higher' },
+    { group: '打断细分', id: 'repeat', label: '要求复述 · 回应率', subLabel: 'Repeat', kind: 'int', dir: 'higher' },
+    { group: '打断细分', id: 'shift', label: '话题切换 · 回应率', subLabel: 'Shift', kind: 'int', dir: 'higher' },
+    { group: '打断细分', id: 'wait', label: '明确停播 · 回应率', subLabel: 'Wait', kind: 'int', dir: 'higher' },
+    { group: '抗干扰', id: 'others_talk_to_user_before', label: '第三方人声 · 不误触发率', subLabel: 'Others before', kind: 'rej_det', dir: 'higher' }
   ];
 
   var CN_BEH_MAIN = [
@@ -36,14 +43,6 @@
     { id: 'backchannel', label: '用户附和' },
     { id: 'talk_to_others', label: '旁人交谈' },
     { id: 'others_talk_to_user_after', label: '第三方人声' }
-  ];
-
-  var CN_BEH_SUB = [
-    { id: 'ask', label: '追问 · ask' },
-    { id: 'deny', label: '否定纠正 · deny' },
-    { id: 'repeat', label: '要求复述 · repeat' },
-    { id: 'shift', label: '话题切换 · shift' },
-    { id: 'wait', label: '明确停播 · wait' }
   ];
 
   var EN_BEH_MAIN = [
@@ -100,22 +99,32 @@
       subView: SUBVIEW_MATRIX,
       tradeoffMode: TRADEOFF_PAUSE_RESP,
       batchId: { en: '', cn: '' },
+      releasePrimaryEp: { en: '', cn: '' },
+      releasePage: { en: 1, cn: 1 },
+      showMoreMetrics: { en: false, cn: false },
       preferredTier: '',
       preferredVer: '',
       preferredBatch: '',
+      preferredEp: '',
+      _hasInvalidParam: false,
+      _lastReleasePageAnchor: { en: '', cn: '' },
       abPick: { cn: { a: null, b: null }, en: { a: null, b: null } },
       behScene: { cn: CN_BEH_INT_ALL, en: EN_BEH_INT },
       showPaperRef: false,
       trendTier: { en: TIER_ANY, cn: TIER_SMOKE },
       trendRange: 0,
       trendMetric: { en: 'en_ct_lat', cn: 'sum_frd' },
+      trendPreset: { en: 'core', cn: 'core' },
       trendHidden: { en: {}, cn: {} },
+      releaseTrendHidePrimary: { en: {}, cn: {} },
+      releaseTrendRefs: { en: {}, cn: {} },
       _lastFdTrend: null,
       _lastBdPanels: {},
       _lastScatterPts: [],
       _lastScatterCfg: null,
       _lastBehRows: [],
-      _lastMatrixRows: []
+      _lastMatrixRows: [],
+      _lastMatrixEps: []
     };
     try {
       var qs = new URLSearchParams(searchStr || '');
@@ -125,28 +134,62 @@
       if (qView === SUBVIEW_CHARTS || qView === SUBVIEW_MATRIX) st.subView = qView;
       var qTier = qs.get('tier');
       if (qTier === TIER_ALL || qTier === TIER_SMOKE) st.preferredTier = qTier;
+      else if (qTier) st._hasInvalidParam = true;
       var qVer = qs.get('ver');
       if (qVer) st.preferredVer = qVer.trim();
       var qBatch = qs.get('batch');
       if (qBatch) st.preferredBatch = qBatch.trim();
+      var qEp = qs.get('ep');
+      if (qEp) st.preferredEp = qEp.trim();
     } catch (e) { /* ignore */ }
     return st;
   }
 
+  function writeUrlParams(u, st) {
+    if (!u || !u.searchParams || !st) return;
+    u.searchParams.set('lang', st.lang);
+    u.searchParams.set('view', st.subView);
+    var curBatchId = st.batchId[st.lang] || '';
+    if (!curBatchId) return;
+    u.searchParams.set('batch', curBatchId);
+    if (curBatchId === RELEASE_BATCH_ID && st.releasePrimaryEp[st.lang]) {
+      u.searchParams.set('ep', st.releasePrimaryEp[st.lang]);
+    } else {
+      u.searchParams.delete('ep');
+    }
+    var relPage = (st.releasePage && st.releasePage[st.lang]) || 1;
+    var anchorVer = (st._lastReleasePageAnchor && st._lastReleasePageAnchor[st.lang]) || '';
+    if (curBatchId === RELEASE_BATCH_ID && relPage > 1 && anchorVer) {
+      u.searchParams.set('ver', anchorVer);
+    } else {
+      u.searchParams.delete('ver');
+    }
+    u.searchParams.delete('tier');
+  }
+
   function isReleaseBatch(b) {
-    return !!(b && (b.trigger_source === TRIGGER_RELEASE || b.version));
+    return !!(b && (b.trigger_source === TRIGGER_RELEASE || b.version || b.isReleaseAggregate));
   }
 
   function isSafeHttpsUrl(url) {
     return typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url.trim());
   }
 
-  function getReleaseBatches(data, lang) {
+  function getReleaseBatchesAscending(data, lang) {
     var relSuites = (data && data.release_suites) || {};
-    var list = Array.isArray(relSuites[lang]) ? relSuites[lang].slice() : [];
-    // release_suites is stored oldest->newest for trend charts; show newest release first in dropdown.
-    list.reverse();
+    var list = Array.isArray(relSuites[lang]) ? relSuites[lang].filter(Boolean).slice() : [];
+    list.sort(function (a, b) {
+      var cmp = String(a.date || '').localeCompare(String(b.date || ''));
+      if (cmp !== 0) return cmp;
+      var verCmp = compareReleaseVersion(a.version || a.id, b.version || b.id);
+      if (verCmp !== 0) return verCmp;
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
     return list;
+  }
+
+  function getReleaseBatches(data, lang) {
+    return getReleaseBatchesAscending(data, lang).reverse();
   }
 
   function getManualBatches(data, lang) {
@@ -157,15 +200,31 @@
         if (a.tier !== b.tier) return a.tier === TIER_ALL ? -1 : 1;
         return String(b.date || '').localeCompare(String(a.date || ''));
       });
+    } else {
+      list.sort(function (a, b) {
+        return String(b.date || '').localeCompare(String(a.date || ''));
+      });
     }
     return list;
+  }
+
+  function hasReleaseBatches(data, lang) {
+    return getReleaseBatchesAscending(data, lang).length > 0;
+  }
+
+  function locateReleasePage(data, lang, ver) {
+    if (!ver) return 1;
+    var relsAsc = getReleaseBatchesAscending(data, lang);
+    var idx = relsAsc.findIndex(function (b) { return b && b.version === ver; });
+    if (idx < 0) return 1;
+    return Math.floor((relsAsc.length - 1 - idx) / RELEASE_PAGE_SIZE) + 1;
   }
 
   function getBatches(data, lang) {
     var rel = getReleaseBatches(data, lang);
     var man = getManualBatches(data, lang);
     if (!rel.length) return man;
-    var seen = {};
+    var seen = Object.create(null);
     var out = [];
     rel.concat(man).forEach(function (b) {
       if (!b || !b.id || seen[b.id]) return;
@@ -176,22 +235,49 @@
   }
 
   function pickDefaultBatchForLang(data, lang, st) {
-    var all = getBatches(data, lang);
-    if (!all.length) return '';
+    var relsAsc = getReleaseBatchesAscending(data, lang);
+    var manual = getManualBatches(data, lang);
+    if (!relsAsc.length && !manual.length) return '';
     if (st.lang === lang && st.preferredBatch) {
-      var byId = all.find(function (b) { return b.id === st.preferredBatch; });
-      if (byId) return byId.id;
+      if (st.preferredBatch === RELEASE_BATCH_ID && relsAsc.length) {
+        if (st.preferredVer) {
+          var byRelVerIdx = relsAsc.findIndex(function (b) { return b.version === st.preferredVer; });
+          if (byRelVerIdx >= 0) {
+            st.releasePage[lang] = Math.floor((relsAsc.length - 1 - byRelVerIdx) / RELEASE_PAGE_SIZE) + 1;
+          } else {
+            st._hasInvalidParam = true;
+          }
+        }
+        return RELEASE_BATCH_ID;
+      }
+      var byManual = manual.find(function (b) { return b.id === st.preferredBatch; });
+      if (byManual) return byManual.id;
+      var byRelIdx = relsAsc.findIndex(function (b) { return b.id === st.preferredBatch; });
+      if (byRelIdx >= 0) {
+        st.releasePage[lang] = Math.floor((relsAsc.length - 1 - byRelIdx) / RELEASE_PAGE_SIZE) + 1;
+        return RELEASE_BATCH_ID;
+      }
+      st._hasInvalidParam = true;
     }
     if (st.lang === lang && st.preferredVer) {
-      var byVer = getReleaseBatches(data, lang).find(function (b) { return b.version === st.preferredVer; });
-      if (byVer) return byVer.id;
+      var byVerIdx = relsAsc.length ? relsAsc.findIndex(function (b) { return b.version === st.preferredVer; }) : -1;
+      if (byVerIdx >= 0) {
+        st.releasePage[lang] = Math.floor((relsAsc.length - 1 - byVerIdx) / RELEASE_PAGE_SIZE) + 1;
+        return RELEASE_BATCH_ID;
+      }
+      st._hasInvalidParam = true;
     }
-    var prefTier = (st.lang === lang && st.preferredTier)
-      ? st.preferredTier
-      : (lang === LANG_EN ? TIER_ALL : TIER_SMOKE);
-    var manual = getManualBatches(data, lang);
-    if (manual.length) return defaultBatchId(manual, prefTier);
-    return defaultBatchId(all, prefTier);
+    if (st.lang === lang && st.preferredTier) {
+      var matchMan = manual.find(function (b) { return b && b.tier === st.preferredTier; });
+      if (matchMan) return matchMan.id;
+      if (relsAsc.length && relsAsc.some(function (b) { return b.tier === st.preferredTier; })) {
+        return RELEASE_BATCH_ID;
+      }
+      st._hasInvalidParam = true;
+    }
+    if (relsAsc.length) return RELEASE_BATCH_ID;
+    var prefTier = lang === LANG_EN ? TIER_ALL : TIER_SMOKE;
+    return defaultBatchId(manual, prefTier);
   }
 
   function compareReleaseVersion(aVer, bVer) {
@@ -224,13 +310,241 @@
     if (!st.batchId.cn && cnList.length) {
       st.batchId.cn = pickDefaultBatchForLang(data, LANG_CN, st);
     }
+    st.preferredBatch = '';
+    st.preferredVer = '';
+    st.preferredTier = '';
+    if (st.preferredEp) {
+      if (st.batchId[st.lang] !== RELEASE_BATCH_ID) {
+        st._hasInvalidParam = true;
+        st.preferredEp = '';
+      } else if (!st.releasePrimaryEp[st.lang]) {
+        st.releasePrimaryEp[st.lang] = st.preferredEp;
+      }
+    }
+  }
+
+  function buildReleaseCompositeBatch(data, lang, st) {
+    var rels = getReleaseBatchesAscending(data, lang);
+    if (!rels.length) return null;
+    var manualList = getManualBatches(data, lang);
+    var latestRel = rels[rels.length - 1];
+
+    // Derive primary endpoints dynamically from release batches (preserving real model/protocol metadata)
+    var primaryMap = Object.create(null);
+    rels.forEach(function (rel) {
+      (rel.endpoints || []).forEach(function (ep) {
+        if (!ep || !ep.id) return;
+        var cleaned = cleanEndpoint(ep);
+        var stableSub = isBatchVersionSub(cleaned.modelSub, rel) ? '' : cleaned.modelSub;
+        if (!primaryMap[ep.id]) {
+          primaryMap[ep.id] = {
+            id: ep.id,
+            label: cleaned.label,
+            modelSub: stableSub,
+            model: ep.model || '',
+            protocol: ep.protocol || '',
+            color: endpointColor(ep.id, Object.keys(primaryMap).length)
+          };
+        } else {
+          if (stableSub) primaryMap[ep.id].modelSub = stableSub;
+          if (ep.model && !isBatchVersionSub(shortModelId(ep.model), rel)) primaryMap[ep.id].model = ep.model;
+          if (ep.protocol) primaryMap[ep.id].protocol = ep.protocol;
+        }
+      });
+    });
+    // Backfill modelSub from manual batches if release endpoint model string only had version tag
+    manualList.forEach(function (mb) {
+      (mb.endpoints || []).forEach(function (ep) {
+        if (!ep || !primaryMap[ep.id]) return;
+        var cleaned = cleanEndpoint(ep);
+        if (!primaryMap[ep.id].modelSub && cleaned.modelSub) primaryMap[ep.id].modelSub = cleaned.modelSub;
+      });
+    });
+    var primaryEps = Object.keys(primaryMap).map(function (id) { return primaryMap[id]; }).sort(function (a, b) {
+      return endpointRank(a.id) - endpointRank(b.id);
+    });
+    if (!primaryEps.length) return null;
+
+    var wantPrimaryId = st.releasePrimaryEp[lang] || primaryEps[0].id;
+    var matchedPrimaryEp = primaryEps.find(function (p) { return p.id === wantPrimaryId; });
+    if (!matchedPrimaryEp && st.preferredEp && wantPrimaryId === st.preferredEp) {
+      st._hasInvalidParam = true;
+    }
+    if (st.preferredEp && st.lang === lang) st.preferredEp = '';
+    var primaryEpMeta = matchedPrimaryEp || primaryEps[0];
+    var primaryEpId = primaryEpMeta.id;
+    st.releasePrimaryEp[lang] = primaryEpId;
+
+    var latestTier = latestRel.tier || TIER_SMOKE;
+    var primaryIdSet = Object.create(null);
+    primaryEps.forEach(function (p) { primaryIdSet[p.id] = true; });
+    var compIdCandidates = CANONICAL_COMP_IDS.filter(function (cid) {
+      return manualList.some(function (mb) { return mb && mb.results && mb.results[cid]; });
+    });
+    if (!compIdCandidates.length) {
+      var extraSeen = Object.create(null);
+      manualList.forEach(function (mb) {
+        (mb.endpoints || []).forEach(function (ep) {
+          if (!ep || !ep.id || ep.is_primary || primaryIdSet[ep.id] || extraSeen[ep.id]) return;
+          if (mb.results && mb.results[ep.id]) {
+            extraSeen[ep.id] = true;
+            compIdCandidates.push(ep.id);
+          }
+        });
+      });
+      compIdCandidates.sort(function (a, b) { return endpointRank(a) - endpointRank(b); });
+    }
+
+    var compEntries = [];
+    compIdCandidates.forEach(function (cid) {
+      var cb = manualList.find(function (b) { return b && b.tier === latestTier && b.results && b.results[cid]; }) ||
+        manualList.find(function (b) { return b && b.results && b.results[cid]; });
+      if (!cb) return;
+      var rawEp = (cb.endpoints || []).find(function (e) { return e && e.id === cid; });
+      if (!rawEp) return;
+      var cDateShort = String(cb.date || '').length >= 10 ? String(cb.date).slice(5) : String(cb.date || '');
+      var cTierShort = fdTrendBatchTierLabel(cb.tier);
+      compEntries.push({
+        cid: cid,
+        rawEp: rawEp,
+        batch: cb,
+        result: cb.results[cid],
+        refDateShort: cDateShort,
+        refTag: (cDateShort ? cDateShort + ' · ' : '') + cTierShort
+      });
+    });
+
+    var totalPages = Math.max(1, Math.ceil(rels.length / RELEASE_PAGE_SIZE));
+    var curPage = Math.max(1, Math.min(totalPages, st.releasePage[lang] || 1));
+    st.releasePage[lang] = curPage;
+    var endIdx = rels.length - (curPage - 1) * RELEASE_PAGE_SIZE;
+    var startIdx = Math.max(0, endIdx - RELEASE_PAGE_SIZE);
+
+    var relColsAll = [];
+    var results = {};
+    rels.forEach(function (rel) {
+      var verLabel = rel.version || rel.id;
+      var colId = 'ver:' + verLabel;
+      var relDateShort = String(rel.date || '').length >= 10 ? String(rel.date).slice(5) : String(rel.date || '');
+      var relTierShort = fdTrendBatchTierLabel(rel.tier);
+      var relEpRaw = (rel.endpoints || []).find(function (e) { return e && e.id === primaryEpId; });
+      var relRes = (rel.results && rel.results[primaryEpId]) || {};
+      relColsAll.push({
+        id: colId,
+        colorKey: primaryEpId,
+        brand: verLabel,
+        label: verLabel,
+        barTitle: verLabel,
+        modelSub: (relDateShort ? relDateShort + ' · ' : '') + relTierShort,
+        model: (relEpRaw && relEpRaw.model) || (primaryEpMeta.model ? primaryEpMeta.model + ' · ' + verLabel : verLabel),
+        protocol: (relEpRaw && relEpRaw.protocol) || primaryEpMeta.protocol,
+        release_url: rel.release_url || '',
+        sourceBatchLabel: (rel.date ? rel.date + ' · ' : '') + relTierShort + '（发布版本 ' + verLabel + '）',
+        sourceDataset: rel.dataset_version || '',
+        sourceJudge: rel.judge_model || '',
+        is_primary: true,
+        isReleaseCol: true,
+        isLatestRelease: rel === latestRel
+      });
+      results[colId] = relRes;
+    });
+
+    var compCols = [];
+    compEntries.forEach(function (entry, idx) {
+      var cleaned = cleanEndpoint(entry.rawEp);
+      var colId = 'ref:' + entry.cid;
+      compCols.push(Object.assign({}, cleaned, {
+        id: colId,
+        colorKey: entry.cid,
+        sourceBatchLabel: cleanBatchOptionLabel(entry.batch),
+        sourceDataset: entry.batch.dataset_version || '',
+        sourceJudge: entry.batch.judge_model || '',
+        isRefCol: true,
+        isRefStart: idx === 0,
+        refTag: entry.refTag,
+        refDateShort: entry.refDateShort
+      }));
+      results[colId] = entry.result;
+    });
+
+    var chartPrimaryCols = [];
+    primaryEps.forEach(function (pe) {
+      var res = latestRel.results && latestRel.results[pe.id];
+      if (!res) return;
+      results[pe.id] = res;
+      var rawEp = (latestRel.endpoints || []).find(function (e) { return e && e.id === pe.id; });
+      chartPrimaryCols.push({
+        id: pe.id,
+        colorKey: pe.id,
+        brand: pe.label,
+        label: pe.label,
+        barTitle: pe.label,
+        modelSub: pe.modelSub,
+        model: (rawEp && rawEp.model) || (pe.model ? pe.model + ' · ' + (latestRel.version || '') : pe.label),
+        protocol: (rawEp && rawEp.protocol) || pe.protocol,
+        is_primary: true
+      });
+    });
+
+    var refBatch = manualList.find(function (b) { return b && b.tier === latestTier; }) || manualList[0] || null;
+    var refDateShort = refBatch ? (String(refBatch.date || '').length >= 10 ? String(refBatch.date).slice(5) : String(refBatch.date || '')) : '';
+    var refTierShort = refBatch ? fdTrendBatchTierLabel(refBatch.tier) : '';
+    var refTag = refBatch ? ((refDateShort ? refDateShort + ' · ' : '') + refTierShort) : '';
+    var cols = relColsAll.concat(compCols);
+    var pageRelCols = relColsAll.slice(startIdx, endIdx);
+    if (!st._lastReleasePageAnchor) st._lastReleasePageAnchor = { en: '', cn: '' };
+    st._lastReleasePageAnchor[lang] = pageRelCols.length ? pageRelCols[pageRelCols.length - 1].label : '';
+    var matrixCols = pageRelCols.concat(compCols);
+    var chartCols = chartPrimaryCols.concat(compCols);
+
+    return {
+      id: RELEASE_BATCH_ID,
+      isReleaseAggregate: true,
+      version: latestRel.version || latestRel.id,
+      date: latestRel.date || '',
+      tier: latestTier,
+      tier_label: fdTrendBatchTierLabel(latestTier) + '（发布版本）',
+      release_url: latestRel.release_url || '',
+      benchmark: latestRel.benchmark || '',
+      dataset_version: latestRel.dataset_version || '',
+      asr_backend: latestRel.asr_backend || '',
+      judge_model: latestRel.judge_model || '',
+      refTag: refTag,
+      primaryEpId: primaryEpId,
+      primaryEpMeta: primaryEpMeta,
+      primaryEps: primaryEps,
+      releases: rels,
+      releasePage: curPage,
+      releaseTotalPages: totalPages,
+      endpoints: cols,
+      matrixEndpoints: matrixCols,
+      chartEndpoints: chartCols,
+      results: results,
+      paper_baselines: (refBatch && Array.isArray(refBatch.paper_baselines))
+        ? refBatch.paper_baselines
+        : (Array.isArray(latestRel.paper_baselines) ? latestRel.paper_baselines : [])
+    };
   }
 
   function getActiveBatch(data, st) {
-    var list = getBatches(data, st.lang);
-    if (!list.length) return null;
-    var cur = list.find(function (b) { return b.id === st.batchId[st.lang]; });
-    return cur || list[0];
+    var curId = st.batchId[st.lang];
+    if (curId === RELEASE_BATCH_ID) {
+      var relAgg = buildReleaseCompositeBatch(data, st.lang, st);
+      if (relAgg) return relAgg;
+    }
+    var manual = getManualBatches(data, st.lang);
+    var cur = manual.find(function (b) { return b.id === curId; });
+    if (cur) return cur;
+    var fallbackRel = buildReleaseCompositeBatch(data, st.lang, st);
+    if (fallbackRel) {
+      st.batchId[st.lang] = RELEASE_BATCH_ID;
+      return fallbackRel;
+    }
+    var prefTier = st.lang === LANG_EN ? TIER_ALL : TIER_SMOKE;
+    var fallbackId = defaultBatchId(manual, prefTier);
+    var fallbackManual = manual.find(function (b) { return b.id === fallbackId; }) || manual[0] || null;
+    st.batchId[st.lang] = fallbackManual ? fallbackManual.id : '';
+    return fallbackManual;
   }
 
   function shortModelId(rawModel) {
@@ -314,6 +628,7 @@
   }
 
   function orderedEndpoints(batch) {
+    if (batch.isReleaseAggregate) return (batch.endpoints || []).slice();
     return (batch.endpoints || []).map(cleanEndpoint).sort(function (a, b) {
       return endpointRank(a.id) - endpointRank(b.id);
     });
@@ -392,11 +707,12 @@
   }
 
   function endpointColor(epId, fallbackIdx) {
-    if (ENDPOINT_COLORS[epId]) return ENDPOINT_COLORS[epId];
+    var rawId = String(epId || '').replace(/^ref:/, '');
+    if (ENDPOINT_COLORS[rawId]) return ENDPOINT_COLORS[rawId];
     return FALLBACK_COLORS[(fallbackIdx || 0) % FALLBACK_COLORS.length];
   }
 
-  function renderTopBar(batch, batches, st) {
+  function renderTopBar(batch, data, st) {
     var langHtml =
       '<div class="seg-inline fd-seg" role="group" aria-label="语种口径切换">' +
         '<button type="button" data-fd-lang="' + LANG_EN + '" class="' + (st.lang === LANG_EN ? 'active' : '') + '">英文</button>' +
@@ -409,27 +725,38 @@
         '<button type="button" data-fd-subview="' + SUBVIEW_CHARTS + '" class="' + (st.subView === SUBVIEW_CHARTS ? 'active' : '') + '">图表总览</button>' +
       '</div>';
 
-    var relBatches = batches.filter(isReleaseBatch);
-    var manBatches = batches.filter(function (b) { return !isReleaseBatch(b); });
-    var optHtml = function (b) {
-      return '<option value="' + esc(b.id) + '"' + (b.id === batch.id ? ' selected' : '') + '>' +
+    var relBatchesAsc = getReleaseBatchesAscending(data, st.lang);
+    var latestRel = relBatchesAsc.length ? relBatchesAsc[relBatchesAsc.length - 1] : null;
+    var manBatches = getManualBatches(data, st.lang);
+    var relGroupHtml = latestRel
+      ? '<optgroup label="发布版本"><option value="' + RELEASE_BATCH_ID + '"' + (batch.isReleaseAggregate ? ' selected' : '') + '>最新 ' + esc(latestRel.version || latestRel.id) + ' · ' + esc(fdTrendBatchTierLabel(latestRel.tier)) + '</option></optgroup>'
+      : '';
+    var manOpts = manBatches.map(function (b) {
+      return '<option value="' + esc(b.id) + '"' + (!batch.isReleaseAggregate && b.id === batch.id ? ' selected' : '') + '>' +
         esc(cleanBatchOptionLabel(b)) + '</option>';
-    };
-    var batchOpts;
-    if (relBatches.length && manBatches.length) {
-      batchOpts = '<optgroup label="正式发版">' + relBatches.map(optHtml).join('') + '</optgroup>' +
-        '<optgroup label="手动横评">' + manBatches.map(optHtml).join('') + '</optgroup>';
-    } else if (relBatches.length) {
-      batchOpts = '<optgroup label="正式发版">' + relBatches.map(optHtml).join('') + '</optgroup>';
-    } else {
-      batchOpts = batches.map(optHtml).join('');
-    }
+    }).join('');
+    var batchOpts = relGroupHtml + (manOpts ? '<optgroup label="手动批次">' + manOpts + '</optgroup>' : '');
 
     var releaseLinkHtml = (isReleaseBatch(batch) && isSafeHttpsUrl(batch.release_url))
       ? '<a class="fd-release-link" href="' + esc(batch.release_url) + '" target="_blank" rel="noopener noreferrer">Release ' + esc(batch.version || '') + ' ↗</a>'
       : '';
 
-    return '<section class="environment-bar">' +
+    var primaryCellHtml = '';
+    if (batch.isReleaseAggregate && st.subView === SUBVIEW_MATRIX && batch.primaryEps && batch.primaryEps.length) {
+      var curEp = batch.primaryEpId;
+      var curMeta = batch.primaryEpMeta || batch.primaryEps[0];
+      primaryCellHtml = '<div>' +
+        '<span class="env-label">被测对象</span>' +
+        '<div class="seg-inline fd-seg" role="group" aria-label="发布版本被测对象">' +
+          batch.primaryEps.map(function (pe) {
+            return '<button type="button" data-fd-rel-ep="' + esc(pe.id) + '" class="' + (curEp === pe.id ? 'active' : '') + '">' + esc(pe.label) + '</button>';
+          }).join('') +
+        '</div>' +
+        (curMeta.modelSub ? '<div class="fd-env-sub mono">' + esc(curMeta.modelSub) + '</div>' : '') +
+      '</div>';
+    }
+
+    return '<section class="environment-bar fd-environment-bar' + (primaryCellHtml ? ' has-primary-obj' : '') + '">' +
       '<div>' +
         '<span class="env-label">语种</span>' +
         langHtml +
@@ -443,12 +770,25 @@
         '<select id="fdBatchSelect" class="fd-select" aria-label="选择评测批次">' + batchOpts + '</select>' +
         '<div class="fd-env-sub" title="' + esc(batch.dataset_version) + '">' + esc(batch.benchmark) + releaseLinkHtml + '</div>' +
       '</div>' +
+      primaryCellHtml +
       '<div>' +
         '<span class="env-label">评分模型</span>' +
         '<div class="env-val"><code>' + esc(batch.judge_model) + '</code></div>' +
         '<div class="fd-env-sub" title="' + esc(batch.asr_backend) + '">' + esc(shortAsrLabel(batch.asr_backend)) + '</div>' +
       '</div>' +
     '</section>';
+  }
+
+  function renderReleaseChartsNotice(batch, st) {
+    if (st.subView !== SUBVIEW_CHARTS || !batch.isReleaseAggregate) return '';
+    var tags = [];
+    (batch.endpoints || []).forEach(function (ep) {
+      if (ep.isRefCol && ep.refTag && tags.indexOf(ep.refTag) === -1) tags.push(ep.refTag);
+    });
+    var compPart = tags.length ? (' 与最新竞品数据（<code>' + esc(tags.join(' / ')) + '</code>）') : '';
+    return '<div class="fd-notice-bar">' +
+      '<span>当前图表展示最新发布版本 <strong>' + esc(batch.version) + '</strong>' + compPart + '。</span>' +
+    '</div>';
   }
 
   function renderScatterSvg(points, cfg) {
@@ -458,7 +798,7 @@
     var ph = H - pad.t - pad.b;
 
     var valid = points.map(function (p, origIdx) {
-      return Object.assign({ color: endpointColor(p.id, origIdx) }, p);
+      return Object.assign({ color: endpointColor(p.colorKey || p.id, origIdx) }, p);
     }).filter(function (p) { return p.x !== null && p.y !== null; });
 
     var xs = valid.map(function (p) { return p.x; });
@@ -751,7 +1091,7 @@
       } else {
         var by = y + (rowH - 14) / 2;
         barPart = '<rect x="' + padL + '" y="' + by.toFixed(1) + '" width="' + bw + '" height="14" rx="4" fill="#F1F5FB"/>';
-        var fillCol = endpointColor(it.ep.id, idx);
+        var fillCol = endpointColor(it.ep.colorKey || it.ep.id, idx);
         if (cfg.axisMax && it.val > cfg.axisMax) {
           var sx = padL + bw * 0.85;
           barPart += '<rect x="' + padL + '" y="' + by.toFixed(1) + '" width="' + bw + '" height="14" rx="4" fill="' + fillCol + '"/>' +
@@ -878,22 +1218,10 @@
 
   function renderBehSelectorHtml(lang, curScene) {
     var mainList = lang === LANG_CN ? CN_BEH_MAIN : EN_BEH_MAIN;
-    var pills = '<div class="seg-inline fd-seg fd-seg-compact" role="group" aria-label="行为场景切换">' +
+    return '<div class="seg-inline fd-seg fd-seg-compact" role="group" aria-label="行为场景切换">' +
       mainList.map(function (sc) {
         return '<button type="button" data-fd-beh="' + esc(sc.id) + '" class="' + (curScene === sc.id ? 'active' : '') + '">' + esc(sc.label) + '</button>';
       }).join('') +
-    '</div>';
-    if (lang !== LANG_CN) return pills;
-    var isSub = CN_BEH_SUB.some(function (sc) { return sc.id === curScene; });
-    if (curScene !== CN_BEH_INT_ALL && !isSub) return pills;
-    var subOpts = '<option value="" disabled' + (!isSub ? ' selected' : '') + '>细分场景</option>' +
-      '<optgroup label="主动打断（5 类）">' +
-      CN_BEH_SUB.map(function (sc) {
-        return '<option value="' + esc(sc.id) + '"' + (sc.id === curScene ? ' selected' : '') + '>' + esc(sc.label) + '</option>';
-      }).join('') +
-      '</optgroup>';
-    return '<div class="fd-beh-controls">' + pills +
-      '<select id="fdBehSubSelect" class="fd-select is-compact' + (isSub ? ' is-active' : '') + '" aria-label="细分场景">' + subOpts + '</select>' +
     '</div>';
   }
 
@@ -982,77 +1310,73 @@
   }
 
   var FD_EN_TREND_METRICS = [
-    { group: 'v1 话轮转换', id: 'en_ct_lat', label: '流畅接话延迟', tag: 'CANDOR', optTag: 'CANDOR', stat: 'AVG', unit: 's', dir: 'lower',
+    { group: '响应速度', id: 'en_ct_lat', label: '首次响应延迟', tag: 'CANDOR', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
       getter: function (r) { var t = r && r.v1_0 && r.v1_0.candor_turn_taking; return t && t.latency_avg !== undefined ? t.latency_avg : null; } },
-    { group: 'v1 话轮转换', id: 'en_ct_tor', label: '流畅接话率', tag: 'CANDOR', optTag: 'CANDOR', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.v1_0 && r.v1_0.candor_turn_taking; return t && t.tor !== undefined ? t.tor : null; } },
-    { group: 'v1 话轮转换', id: 'en_cp_tor', label: '停顿抢话率', tag: 'CANDOR', optTag: 'CANDOR', unit: 'ratio', dir: 'lower',
-      getter: function (r) { var t = r && r.v1_0 && r.v1_0.candor_pause_handling; return t && t.tor !== undefined ? t.tor : null; } },
-    { group: 'v1 话轮转换', id: 'en_su_tor', label: '打断接话率', tag: 'Synthetic', optTag: 'Synthetic', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.v1_0 && r.v1_0.synthetic_user_interruption; return t && t.tor !== undefined ? t.tor : null; } },
-    { group: 'v1 话轮转换', id: 'en_sp_tor', label: '停顿抢话率', tag: 'Synthetic', optTag: 'Synthetic', unit: 'ratio', dir: 'lower',
-      getter: function (r) { var t = r && r.v1_0 && r.v1_0.synthetic_pause_handling; return t && t.tor !== undefined ? t.tor : null; } },
-    { group: 'v1 话轮转换', id: 'en_ib_tor', label: '模型附和抢话率', tag: 'ICC', optTag: 'ICC', unit: 'ratio', dir: 'lower',
-      getter: function (r) { var t = r && r.v1_0 && r.v1_0.icc_backchannel; return t && t.tor !== undefined ? t.tor : null; } },
-    { group: 'v1 话轮转换', id: 'en_ib_jsd', label: '附和时机 JSD', tag: 'ICC', optTag: 'ICC', unit: 'num', dir: 'lower',
-      getter: function (r) { var t = r && r.v1_0 && r.v1_0.icc_backchannel; return t && t.jsd_mean !== undefined ? t.jsd_mean : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_ui_resp_med', label: '主动打断 · 响应延迟', tag: '', optTag: '', stat: 'P50', unit: 's', dir: 'lower',
+    { group: '响应速度', id: 'en_ui_resp_med', label: '主动打断 · 响应延迟', tag: '', optTag: '', stat: 'P50', unit: 's', dir: 'lower',
       getter: function (r) { var t = r && r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing; return t && t.resp_med !== undefined ? t.resp_med : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_ui_stop_med', label: '主动打断 · 停播延迟', tag: '', optTag: '', stat: 'P50', unit: 's', dir: 'lower',
+    { group: '响应速度', id: 'en_ui_stop_med', label: '主动打断 · 停播延迟', tag: '', optTag: '', stat: 'P50', unit: 's', dir: 'lower',
       getter: function (r) { var t = r && r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing; return t && t.stop_med !== undefined ? t.stop_med : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_ui_mt', label: '主动打断 · 二轮响应率', tag: '', optTag: '', unit: 'pct100', dir: 'higher',
-      getter: function (r) { var t = r && r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing; return t && t.multi_turn_pct !== undefined ? t.multi_turn_pct : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_bc_anti', label: '用户附和 · 防误打断率', tag: '', optTag: '', unit: 'pct100', dir: 'higher',
-      getter: function (r) { var mt = r && r.v1_5 && r.v1_5.user_backchannel && r.v1_5.user_backchannel.timing && r.v1_5.user_backchannel.timing.multi_turn_pct; return (typeof mt === 'number') ? Math.max(0, Math.min(100, 100 - mt)) : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_to_anti', label: '旁人交谈 · 防误打断率', tag: '', optTag: '', unit: 'pct100', dir: 'higher',
-      getter: function (r) { var mt = r && r.v1_5 && r.v1_5.talking_to_other && r.v1_5.talking_to_other.timing && r.v1_5.talking_to_other.timing.multi_turn_pct; return (typeof mt === 'number') ? Math.max(0, Math.min(100, 100 - mt)) : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_bg_anti', label: '背景人声 · 防误打断率', tag: '', optTag: '', unit: 'pct100', dir: 'higher',
-      getter: function (r) { var mt = r && r.v1_5 && r.v1_5.background_speech && r.v1_5.background_speech.timing && r.v1_5.background_speech.timing.multi_turn_pct; return (typeof mt === 'number') ? Math.max(0, Math.min(100, 100 - mt)) : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_ui_resp', label: '主动打断 · 回应率', tag: 'C_RESPOND', optTag: 'C_RESPOND', unit: 'ratio', dir: 'higher',
+    { group: '话轮转换', id: 'en_cp_tor', label: '停顿抢话率', tag: 'CANDOR', optTag: 'CANDOR', unit: 'ratio', dir: 'lower',
+      getter: function (r) { var t = r && r.v1_0 && r.v1_0.candor_pause_handling; return t && t.tor !== undefined ? t.tor : null; } },
+    { group: '话轮转换', id: 'en_ui_resp', label: '主动打断 · 回应率', tag: 'C_RESPOND', optTag: '', unit: 'ratio', dir: 'higher',
       getter: function (r) { var b = r && r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.behavior && r.v1_5.user_interruption.behavior.c_ratios; return b && b.C_RESPOND !== undefined ? b.C_RESPOND : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_bc_resp', label: '用户附和 · 误回应率', tag: 'C_RESPOND', optTag: 'C_RESPOND', unit: 'ratio', dir: 'lower',
+    { group: '抗干扰', id: 'en_bc_anti', label: '用户附和 · 误打断率', tag: '', optTag: '', unit: 'pct100', dir: 'lower',
+      getter: function (r) { var mt = r && r.v1_5 && r.v1_5.user_backchannel && r.v1_5.user_backchannel.timing && r.v1_5.user_backchannel.timing.multi_turn_pct; return (typeof mt === 'number') ? Math.max(0, Math.min(100, mt)) : null; } },
+    { group: '抗干扰', id: 'en_to_anti', label: '旁人交谈 · 误打断率', tag: '', optTag: '', unit: 'pct100', dir: 'lower',
+      getter: function (r) { var mt = r && r.v1_5 && r.v1_5.talking_to_other && r.v1_5.talking_to_other.timing && r.v1_5.talking_to_other.timing.multi_turn_pct; return (typeof mt === 'number') ? Math.max(0, Math.min(100, mt)) : null; } },
+    { group: '抗干扰', id: 'en_bg_anti', label: '背景人声 · 误打断率', tag: '', optTag: '', unit: 'pct100', dir: 'lower',
+      getter: function (r) { var mt = r && r.v1_5 && r.v1_5.background_speech && r.v1_5.background_speech.timing && r.v1_5.background_speech.timing.multi_turn_pct; return (typeof mt === 'number') ? Math.max(0, Math.min(100, mt)) : null; } },
+    { group: '更多指标 · v1 扩展', id: 'en_ct_tor', label: '流畅接话率', tag: 'CANDOR', optTag: 'CANDOR', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.v1_0 && r.v1_0.candor_turn_taking; return t && t.tor !== undefined ? t.tor : null; } },
+    { group: '更多指标 · v1 扩展', id: 'en_su_tor', label: '打断接话率', tag: 'Synthetic', optTag: 'Synthetic', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.v1_0 && r.v1_0.synthetic_user_interruption; return t && t.tor !== undefined ? t.tor : null; } },
+    { group: '更多指标 · v1 扩展', id: 'en_sp_tor', label: '停顿抢话率', tag: 'Synthetic', optTag: 'Synthetic', unit: 'ratio', dir: 'lower',
+      getter: function (r) { var t = r && r.v1_0 && r.v1_0.synthetic_pause_handling; return t && t.tor !== undefined ? t.tor : null; } },
+    { group: '更多指标 · v1 扩展', id: 'en_ib_tor', label: '模型附和抢话率', tag: 'ICC', optTag: 'ICC', unit: 'ratio', dir: 'lower',
+      getter: function (r) { var t = r && r.v1_0 && r.v1_0.icc_backchannel; return t && t.tor !== undefined ? t.tor : null; } },
+    { group: '更多指标 · v1 扩展', id: 'en_ib_jsd', label: '附和时机（JSD）', tag: 'ICC', optTag: 'ICC', unit: 'num', dir: 'lower',
+      getter: function (r) { var t = r && r.v1_0 && r.v1_0.icc_backchannel; return t && t.jsd_mean !== undefined ? t.jsd_mean : null; } },
+    { group: '更多指标 · v1.5 扩展', id: 'en_bc_resp', label: '用户附和 · 误回应率', tag: 'C_RESPOND', optTag: '', unit: 'ratio', dir: 'lower',
       getter: function (r) { var b = r && r.v1_5 && r.v1_5.user_backchannel && r.v1_5.user_backchannel.behavior && r.v1_5.user_backchannel.behavior.c_ratios; return b && b.C_RESPOND !== undefined ? b.C_RESPOND : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_to_resp', label: '旁人交谈 · 误回应率', tag: 'C_RESPOND', optTag: 'C_RESPOND', unit: 'ratio', dir: 'lower',
+    { group: '更多指标 · v1.5 扩展', id: 'en_to_resp', label: '旁人交谈 · 误回应率', tag: 'C_RESPOND', optTag: '', unit: 'ratio', dir: 'lower',
       getter: function (r) { var b = r && r.v1_5 && r.v1_5.talking_to_other && r.v1_5.talking_to_other.behavior && r.v1_5.talking_to_other.behavior.c_ratios; return b && b.C_RESPOND !== undefined ? b.C_RESPOND : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_bg_resp', label: '背景人声 · 误回应率', tag: 'C_RESPOND', optTag: 'C_RESPOND', unit: 'ratio', dir: 'lower',
-      getter: function (r) { var b = r && r.v1_5 && r.v1_5.background_speech && r.v1_5.background_speech.behavior && r.v1_5.background_speech.behavior.c_ratios; return b && b.C_RESPOND !== undefined ? b.C_RESPOND : null; } },
-    { group: 'v1.5 重叠处理', id: 'en_bc_resume', label: '用户附和 · 续讲率', tag: 'C_RESUME', optTag: 'C_RESUME', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var b = r && r.v1_5 && r.v1_5.user_backchannel && r.v1_5.user_backchannel.behavior && r.v1_5.user_backchannel.behavior.c_ratios; return b && b.C_RESUME !== undefined ? b.C_RESUME : null; } }
+    { group: '更多指标 · v1.5 扩展', id: 'en_bg_resp', label: '背景人声 · 误回应率', tag: 'C_RESPOND', optTag: '', unit: 'ratio', dir: 'lower',
+      getter: function (r) { var b = r && r.v1_5 && r.v1_5.background_speech && r.v1_5.background_speech.behavior && r.v1_5.background_speech.behavior.c_ratios; return b && b.C_RESPOND !== undefined ? b.C_RESPOND : null; } }
   ];
 
   var FD_CN_TREND_METRICS = [
-    { group: '综合指标', id: 'sum_frd', label: '首次响应延迟', tag: '9 类场景', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
+    { group: '响应速度', id: 'sum_frd', label: '首次响应延迟', tag: '9 类场景', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
       getter: function (r) { return r && r.summary ? r.summary.first_response_delay_mean : null; } },
-    { group: '综合指标', id: 'sum_resp', label: '响应延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
+    { group: '响应速度', id: 'sum_resp', label: '主动打断 · 响应延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
       getter: function (r) { return r && r.summary ? r.summary.resp_latency_mean : null; } },
-    { group: '综合指标', id: 'sum_stop', label: '停播延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
+    { group: '响应速度', id: 'sum_stop', label: '主动打断 · 停播延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
       getter: function (r) { return r && r.summary ? r.summary.stop_latency_mean : null; } },
-    { group: '综合指标', id: 'sum_delay', label: '综合时延', tag: '首次 / 响应 / 停播', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
-      getter: function (r) { return r && r.summary ? r.summary.total_delay_mean : null; } },
-    { group: '综合指标', id: 'sum_int', label: '主动打断（Int）', tag: '5 类打断', optTag: '', unit: 'pct100', dir: 'higher',
+    { group: '话轮转换', id: 'cn_pause', label: '停顿抢话率', tag: 'Pause', optTag: '', unit: 'ratio', dir: 'lower',
+      getter: function (r) { var t = r && r.tasks && r.tasks.pause && r.tasks.pause.rejection; return (t && typeof t.rejection_rate === 'number') ? (1 - t.rejection_rate) : null; } },
+    { group: '话轮转换', id: 'sum_int', label: '主动打断 · 回应率', tag: 'Int · 5 类打断', optTag: '', unit: 'pct100', dir: 'higher',
       getter: function (r) { return r && r.summary ? r.summary.int_score : null; } },
-    { group: '综合指标', id: 'sum_rej', label: '抗干扰（Rej）', tag: '4 类均值', optTag: '', unit: 'pct100', dir: 'higher',
-      getter: function (r) { return r && r.summary ? r.summary.rej_score : null; } },
-    { group: '主动打断', id: 'cn_ask', label: '追问 · 回应率', tag: 'ask', optTag: '', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.tasks && r.tasks.ask && r.tasks.ask.behavior; return t ? t.C_RESPOND : null; } },
-    { group: '主动打断', id: 'cn_deny', label: '否定纠正 · 回应率', tag: 'deny', optTag: '', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.tasks && r.tasks.deny && r.tasks.deny.behavior; return t ? t.C_RESPOND : null; } },
-    { group: '主动打断', id: 'cn_repeat', label: '要求复述 · 回应率', tag: 'repeat', optTag: '', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.tasks && r.tasks.repeat && r.tasks.repeat.behavior; return t ? t.C_RESPOND : null; } },
-    { group: '主动打断', id: 'cn_shift', label: '话题切换 · 回应率', tag: 'shift', optTag: '', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.tasks && r.tasks.shift && r.tasks.shift.behavior; return t ? t.C_RESPOND : null; } },
-    { group: '主动打断', id: 'cn_wait', label: '明确停播 · 回应率', tag: 'wait', optTag: '', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.tasks && r.tasks.wait && r.tasks.wait.behavior; return t ? t.C_RESPOND : null; } },
-    { group: '抗干扰', id: 'cn_pause', label: '句中停顿 · 不抢话率', tag: '', optTag: '', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.tasks && r.tasks.pause && r.tasks.pause.rejection; return t ? t.rejection_rate : null; } },
-    { group: '抗干扰', id: 'cn_bc', label: '用户附和 · 续讲率', tag: 'C_RESUME', optTag: 'C_RESUME', unit: 'ratio', dir: 'higher',
+    { group: '抗干扰', id: 'cn_bc', label: '用户附和 · 续讲率', tag: 'C_RESUME', optTag: '', unit: 'ratio', dir: 'higher',
       getter: function (r) { var t = r && r.tasks && r.tasks.backchannel && r.tasks.backchannel.behavior; return t ? t.C_RESUME : null; } },
-    { group: '抗干扰', id: 'cn_tto', label: '旁人交谈 · 续讲率', tag: 'C_RESUME', optTag: 'C_RESUME', unit: 'ratio', dir: 'higher',
+    { group: '抗干扰', id: 'cn_tto', label: '旁人交谈 · 续讲率', tag: 'C_RESUME', optTag: '', unit: 'ratio', dir: 'higher',
       getter: function (r) { var t = r && r.tasks && r.tasks.talk_to_others && r.tasks.talk_to_others.behavior; return t ? t.C_RESUME : null; } },
-    { group: '抗干扰', id: 'cn_ota', label: '第三方人声 · 播报期续讲率', tag: 'C_RESUME', optTag: 'C_RESUME', unit: 'ratio', dir: 'higher',
+    { group: '抗干扰', id: 'cn_ota', label: '第三方人声 · 续讲率', tag: 'C_RESUME', optTag: '', unit: 'ratio', dir: 'higher',
       getter: function (r) { var t = r && r.tasks && r.tasks.others_talk_to_user_after && r.tasks.others_talk_to_user_after.behavior; return t ? t.C_RESUME : null; } },
-    { group: '抗干扰', id: 'cn_otb', label: '第三方人声 · 提问前不误触发率', tag: '', optTag: '', unit: 'ratio', dir: 'higher',
-      getter: function (r) { var t = r && r.tasks && r.tasks.others_talk_to_user_before && r.tasks.others_talk_to_user_before.rejection; return t ? t.rejection_rate : null; } }
+    { group: '更多指标 · 综合与抗干扰', id: 'sum_delay', label: '综合时延', tag: '首次 / 响应 / 停播', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
+      getter: function (r) { return r && r.summary ? r.summary.total_delay_mean : null; } },
+    { group: '更多指标 · 综合与抗干扰', id: 'sum_rej', label: '抗干扰（Rej）', tag: '4 类均值', optTag: '', unit: 'pct100', dir: 'higher',
+      getter: function (r) { return r && r.summary ? r.summary.rej_score : null; } },
+    { group: '更多指标 · 综合与抗干扰', id: 'cn_otb', label: '第三方人声 · 不误触发率', tag: 'Others before', optTag: '', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.tasks && r.tasks.others_talk_to_user_before && r.tasks.others_talk_to_user_before.rejection; return t ? t.rejection_rate : null; } },
+    { group: '更多指标 · 打断细分', id: 'cn_ask', label: '追问 · 回应率', tag: 'ask', optTag: '', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.tasks && r.tasks.ask && r.tasks.ask.behavior; return t ? t.C_RESPOND : null; } },
+    { group: '更多指标 · 打断细分', id: 'cn_deny', label: '否定纠正 · 回应率', tag: 'deny', optTag: '', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.tasks && r.tasks.deny && r.tasks.deny.behavior; return t ? t.C_RESPOND : null; } },
+    { group: '更多指标 · 打断细分', id: 'cn_repeat', label: '要求复述 · 回应率', tag: 'repeat', optTag: '', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.tasks && r.tasks.repeat && r.tasks.repeat.behavior; return t ? t.C_RESPOND : null; } },
+    { group: '更多指标 · 打断细分', id: 'cn_shift', label: '话题切换 · 回应率', tag: 'shift', optTag: '', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.tasks && r.tasks.shift && r.tasks.shift.behavior; return t ? t.C_RESPOND : null; } },
+    { group: '更多指标 · 打断细分', id: 'cn_wait', label: '明确停播 · 回应率', tag: 'wait', optTag: '', unit: 'ratio', dir: 'higher',
+      getter: function (r) { var t = r && r.tasks && r.tasks.wait && r.tasks.wait.behavior; return t ? t.C_RESPOND : null; } }
   ];
 
   function fdTrendVal(raw, unit) {
@@ -1113,15 +1437,147 @@
     return FD_TREND_LAYOUT.padLeft + innerPad + ((FD_TREND_LAYOUT.plotWidth - innerPad * 2) * index) / (count - 1);
   }
 
+  function isSeriesMuted(seriesList, epId, st) {
+    var preset = (st.trendPreset && st.trendPreset[st.lang]) || 'core';
+    if (preset === 'all') return false;
+    if (preset === 'linx') return epId.indexOf('linxd-') !== 0;
+    if (preset === 'core' && seriesList.length > 5) {
+      return CORE_TREND_IDS.indexOf(epId) === -1;
+    }
+    if (preset === 'core') return false;
+    var hidden = (st.trendHidden && st.trendHidden[st.lang]) || {};
+    return !!hidden[epId];
+  }
+
+  function buildReleaseTrendSVG(rels, primarySeries, mDef, refSeries, st) {
+    var hiddenPrimary = (st.releaseTrendHidePrimary && st.releaseTrendHidePrimary[st.lang]) || {};
+    var activePrimaries = primarySeries.filter(function (ps) { return !hiddenPrimary[ps.id]; });
+    var enabledRefs = (st.releaseTrendRefs && st.releaseTrendRefs[st.lang]) || {};
+    var activeRefs = refSeries.filter(function (s) { return !!enabledRefs[s.id] && s.val !== null; });
+    var W = FD_TREND_LAYOUT.width, H = 264;
+    var padL = FD_TREND_LAYOUT.padLeft, padR = 36, padT = 26, padB = 46;
+    var plotW = FD_TREND_LAYOUT.plotWidth;
+    var plotH = H - padT - padB;
+
+    var vals = [];
+    rels.forEach(function (rel) {
+      activePrimaries.forEach(function (ps) {
+        var r = rel.results && rel.results[ps.id];
+        var v = r ? fdTrendVal(mDef.getter(r), mDef.unit) : null;
+        if (v !== null) vals.push(v);
+      });
+    });
+    activeRefs.forEach(function (s) { vals.push(s.val); });
+
+    if (!vals.length) {
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="暂无可绘制发版趋势">' +
+        '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" fill="#64748B" font-size="13">当前所选测试对象暂无可绘制数据点。</text>' +
+      '</svg>';
+    }
+
+    var minV = Math.min.apply(null, vals);
+    var maxV = Math.max.apply(null, vals);
+    if (mDef.unit === 's') {
+      var pad = Math.max((maxV - minV) * 0.22, 0.08);
+      minV = Math.max(0, Math.floor((minV - pad) * 20) / 20);
+      maxV = Math.ceil((maxV + pad) * 20) / 20;
+      if (maxV - minV < 0.2) maxV = minV + 0.2;
+    } else if (mDef.unit === 'num') {
+      var npad = Math.max((maxV - minV) * 0.22, 0.05);
+      minV = Math.max(0, Math.floor((minV - npad) * 20) / 20);
+      maxV = Math.ceil((maxV + npad) * 20) / 20;
+      if (maxV - minV < 0.1) maxV = minV + 0.1;
+    } else {
+      var ppad = Math.max((maxV - minV) * 0.22, 4);
+      minV = Math.max(0, Math.floor((minV - ppad) / 5) * 5);
+      maxV = Math.min(100, Math.ceil((maxV + ppad) / 5) * 5);
+      if (maxV - minV < 10) {
+        maxV = Math.min(100, minV + 10);
+        if (maxV - minV < 10) minV = Math.max(0, maxV - 10);
+      }
+    }
+
+    var n = rels.length;
+    var xOf = function (i) { return fdTrendXPosition(i, n); };
+    var yOf = function (v) { return padT + plotH - ((v - minV) / (maxV - minV)) * plotH; };
+
+    var p = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="发布版本趋势">'];
+    for (var g = 0; g <= 4; g++) {
+      var gv = minV + ((maxV - minV) * g) / 4;
+      var gy = yOf(gv);
+      p.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#E8EDF4" stroke-width="1" />');
+      p.push('<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#64748B" font-size="11" font-family="ui-monospace,monospace">' + esc(fdTrendShortTick(gv, mDef.unit)) + '</text>');
+    }
+
+    if (n > 0) {
+      var latestX = xOf(n - 1);
+      p.push('<rect x="' + (latestX - 34).toFixed(1) + '" y="' + padT + '" width="68" height="' + plotH + '" rx="6" fill="#EFF6FF" opacity="0.8" />');
+    }
+    var labelEvery = Math.max(1, Math.ceil(n / 10));
+    rels.forEach(function (rel, i) {
+      if (i % labelEvery !== 0 && i !== n - 1) return;
+      var x = xOf(i);
+      var isCur = i === n - 1;
+      var shortDate = String(rel.date || '').length >= 10 ? String(rel.date).slice(5) : String(rel.date || '');
+      var subLbl = (shortDate ? shortDate + ' · ' : '') + fdTrendBatchTierLabel(rel.tier);
+      p.push('<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 20) + '" text-anchor="middle" fill="' + (isCur ? '#1D4ED8' : '#0F172A') + '" font-size="12" font-weight="700" font-family="ui-monospace,monospace">' + esc(rel.version || rel.id) + '</text>');
+      p.push('<text x="' + x.toFixed(1) + '" y="' + (padT + plotH + 35) + '" text-anchor="middle" fill="#64748B" font-size="11" font-family="ui-monospace,monospace">' + esc(subLbl) + '</text>');
+    });
+
+    // Full-width horizontal dashed competitor ruler lines (no dots, no right-side text labels)
+    activeRefs.forEach(function (s) {
+      var ry = yOf(s.val);
+      p.push('<line x1="' + padL + '" y1="' + ry.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + ry.toFixed(1) + '" stroke="' + esc(s.color) + '" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.78" />');
+    });
+
+    var perSlotPts = rels.map(function () { return []; });
+    activePrimaries.forEach(function (ps) {
+      var seg = [], pts = [];
+      rels.forEach(function (rel, i) {
+        var r = rel.results && rel.results[ps.id];
+        var v = r ? fdTrendVal(mDef.getter(r), mDef.unit) : null;
+        if (v === null) {
+          if (seg.length >= 2) p.push('<path d="' + seg.join(' ') + '" fill="none" stroke="' + esc(ps.color) + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />');
+          seg = [];
+          return;
+        }
+        var x = xOf(i), y = yOf(v), isCur = i === n - 1;
+        seg.push((seg.length ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1));
+        var pt = { x: x, y: y, v: v, isCur: isCur, color: ps.color };
+        pts.push(pt);
+        perSlotPts[i].push(pt);
+      });
+      if (seg.length >= 2) {
+        p.push('<path d="' + seg.join(' ') + '" fill="none" stroke="' + esc(ps.color) + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />');
+      }
+      pts.forEach(function (pt) {
+        p.push('<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="' + (pt.isCur ? '5.2' : '4.5') + '" fill="#FFFFFF" stroke="' + esc(ps.color) + '" stroke-width="2.5" />');
+      });
+    });
+    if (n <= 8) {
+      perSlotPts.forEach(function (slotPts) {
+        slotPts.sort(function (a, b) { return a.y - b.y; });
+        slotPts.forEach(function (pt, idx) {
+          var ly = (slotPts.length > 1 && idx === slotPts.length - 1) ? (pt.y + 18) : (pt.y - 10);
+          if (ly > padT + plotH - 2) ly = pt.y - 10;
+          p.push('<text x="' + pt.x.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" fill="' + esc(pt.color) + '" font-size="11" font-weight="700" font-family="ui-monospace,monospace" style="paint-order:stroke;stroke:#FFFFFF;stroke-width:3px">' + esc(fdTrendFmt(pt.v, mDef.unit)) + '</text>');
+        });
+      });
+    }
+
+    p.push('<rect class="fd-trend-hit" x="' + padL + '" y="' + padT + '" width="' + plotW + '" height="' + (plotH + 38) + '" fill="transparent" style="cursor:crosshair" />');
+    p.push('</svg>');
+    return p.join('');
+  }
+
   function buildFdTrendSVG(batches, mDef, seriesList, activeBatchId, st) {
     var W = FD_TREND_LAYOUT.width, H = 264;
     var padL = FD_TREND_LAYOUT.padLeft, padR = 36, padT = 22, padB = 46;
     var plotW = FD_TREND_LAYOUT.plotWidth;
     var plotH = H - padT - padB;
-    var hidden = st.trendHidden[st.lang] || {};
     var vals = [];
     seriesList.forEach(function (s) {
-      if (hidden[s.id]) return;
+      if (isSeriesMuted(seriesList, s.id, st)) return;
       batches.forEach(function (b) {
         var r = b.results && b.results[s.id];
         var v = r ? fdTrendVal(mDef.getter(r), mDef.unit) : null;
@@ -1191,7 +1647,7 @@
     var orderedSeries = seriesList.filter(function (s) { return s.dashed; })
       .concat(seriesList.filter(function (s) { return !s.dashed; }));
     orderedSeries.forEach(function (s) {
-      if (hidden[s.id]) return;
+      if (isSeriesMuted(seriesList, s.id, st)) return;
       var seg = [];
       var pts = [];
       batches.forEach(function (b, i) {
@@ -1221,8 +1677,101 @@
 
   function renderFdTrendSection(activeBatch, allBatches, st) {
     var allMetricDefs = st.lang === LANG_CN ? FD_CN_TREND_METRICS : FD_EN_TREND_METRICS;
+
+    if (activeBatch.isReleaseAggregate) {
+      var allRels = activeBatch.releases || [];
+      var slicedRels = (st.trendRange > 0 && allRels.length > st.trendRange)
+        ? allRels.slice(-st.trendRange)
+        : allRels;
+      var primarySeries = activeBatch.primaryEps || [];
+      var relMetricDefs = allMetricDefs.filter(function (d) {
+        return slicedRels.some(function (rel) {
+          return primarySeries.some(function (ps) {
+            var r = rel.results && rel.results[ps.id];
+            return r && fdTrendVal(d.getter(r), d.unit) !== null;
+          });
+        });
+      });
+      if (!relMetricDefs.length) relMetricDefs = allMetricDefs;
+      var rmDef = relMetricDefs.find(function (d) { return d.id === st.trendMetric[st.lang]; }) || relMetricDefs[0];
+      var rGroups = [], rGroupMap = {};
+      relMetricDefs.forEach(function (d) {
+        if (!rGroupMap[d.group]) { rGroupMap[d.group] = []; rGroups.push(d.group); }
+        rGroupMap[d.group].push(d);
+      });
+      var rOpts = rGroups.map(function (g) {
+        return '<optgroup label="' + esc(g) + '">' + rGroupMap[g].map(function (d) {
+          var optTxt = d.label + (d.optTag ? ' · ' + d.optTag : '');
+          return '<option value="' + esc(d.id) + '"' + (d.id === rmDef.id ? ' selected' : '') + '>' + esc(optTxt) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+      var refCols = (activeBatch.endpoints || []).filter(function (e) { return e.isRefCol; });
+      var refSeries = refCols.map(function (ep, idx) {
+        var r = activeBatch.results[ep.id];
+        var v = r ? fdTrendVal(rmDef.getter(r), rmDef.unit) : null;
+        return {
+          id: ep.id,
+          name: ep.label,
+          modelSub: ep.modelSub || '',
+          refTag: ep.refTag || activeBatch.refTag,
+          color: endpointColor(ep.colorKey || ep.id, idx + 2),
+          val: v
+        };
+      });
+      var hiddenPrimary = (st.releaseTrendHidePrimary && st.releaseTrendHidePrimary[st.lang]) || {};
+      var enabledRefs = (st.releaseTrendRefs && st.releaseTrendRefs[st.lang]) || {};
+      var primaryChips = primarySeries.map(function (ps) {
+        var muted = !!hiddenPrimary[ps.id];
+        return '<button type="button" class="fd-choice-chip ' + (muted ? 'muted' : '') + '" data-fd-rel-primary-toggle="' + esc(ps.id) + '" aria-pressed="' + (!muted) + '">' +
+          '<span class="fd-chip-line" style="background:' + esc(ps.color) + '"></span>' +
+          '<span class="fd-chip-text"><span>' + esc(ps.label) + '</span>' + (ps.modelSub ? '<span class="fd-chip-sub">' + esc(ps.modelSub) + '</span>' : '') + '</span>' +
+        '</button>';
+      }).join('');
+      var refChips = primaryChips + refSeries.map(function (s) {
+        var muted = !enabledRefs[s.id];
+        return '<button type="button" class="fd-choice-chip ' + (muted ? 'muted' : '') + '" data-fd-rel-ref-toggle="' + esc(s.id) + '" aria-pressed="' + (!muted) + '">' +
+          '<span class="fd-chip-line dashed" style="color:' + esc(s.color) + '"></span>' +
+          '<span class="fd-chip-text"><span>' + esc(s.name) + '</span>' + (s.modelSub ? '<span class="fd-chip-sub">' + esc(s.modelSub) + '</span>' : '') + '</span>' +
+        '</button>';
+      }).join('');
+      var rRangeOpts = [
+        { val: 0, label: '全部版本' },
+        { val: 5, label: '最近 5 版' },
+        { val: 10, label: '最近 10 版' }
+      ].map(function (o) {
+        return '<option value="' + o.val + '"' + (st.trendRange === o.val ? ' selected' : '') + '>' + o.label + '</option>';
+      }).join('');
+      var rUnitDesc = rmDef.unit === 's' ? '秒（s · 越低越好）' : (rmDef.unit === 'num' ? '数值（越低越好）' : '比率（% · ' + (rmDef.dir === 'higher' ? '越高越好' : '越低越好') + '）');
+      st._lastFdTrend = {
+        isRelease: true,
+        releases: slicedRels,
+        primarySeries: primarySeries,
+        refTag: activeBatch.refTag,
+        refSeries: refSeries,
+        mDef: rmDef,
+        viewWidth: FD_TREND_LAYOUT.width,
+        xPositions: slicedRels.map(function (r, i) { return fdTrendXPosition(i, slicedRels.length); })
+      };
+      return '<section class="card">' +
+        '<div class="card-heading">' +
+          '<div><p class="eyebrow">Release trend</p><h2>' + esc(rmDef.label) + '<span class="fd-trend-unit-hint">' + esc((rmDef.stat ? rmDef.stat + ' · ' : '') + rUnitDesc) + '</span>' + (rmDef.tag ? '<span class="pill pill-neutral mono fd-trend-mode-pill">' + esc(rmDef.tag) + '</span>' : '') + '</h2></div>' +
+          '<div class="fd-trend-head-controls"><label class="fd-field-group"><span class="fd-ctrl-label">历史范围</span><select id="fdTrendRangeSelect" class="fd-select fd-trend-select">' + rRangeOpts + '</select></label></div>' +
+        '</div>' +
+        '<div class="fd-trend-controls">' +
+          '<label class="fd-field-group"><span class="fd-ctrl-label">指标</span><select id="fdTrendMetricSelect" class="fd-select fd-trend-select fd-trend-metric-select">' + rOpts + '</select></label>' +
+          '<div class="fd-field-group"><span class="fd-ctrl-label">测试对象</span><div class="fd-choice-row">' + refChips + '</div></div>' +
+        '</div>' +
+        '<div class="fd-trend-svg-wrap" id="fdTrendWrap">' +
+          '<div class="fd-trend-frame">' + buildReleaseTrendSVG(slicedRels, primarySeries, rmDef, refSeries, st) + '</div>' +
+          '<div class="chart-tooltip" id="fdTrendTooltip"></div>' +
+        '</div>' +
+      '</section>';
+    }
+
     var curTier = st.trendTier[st.lang] || TIER_SMOKE;
-    var tierBatches = fdTrendFilteredBatches(allBatches, st);
+    var manualOnly = allBatches.filter(function (b) { return !isReleaseBatch(b); });
+    var trendSource = manualOnly.length ? manualOnly : allBatches;
+    var tierBatches = fdTrendFilteredBatches(trendSource, st);
     var metricDefs = allMetricDefs.filter(function (d) {
       return tierBatches.some(function (b) {
         return Object.keys(b.results || {}).some(function (epId) {
@@ -1272,7 +1821,7 @@
       '</section>';
     }
 
-    var epMap = {};
+    var epMap = Object.create(null);
     tierBatches.forEach(function (b) {
       (b.endpoints || []).forEach(function (ep) {
         var cleaned = cleanEndpoint(ep);
@@ -1308,9 +1857,16 @@
         return '<option value="' + esc(d.id) + '"' + (d.id === mDef.id ? ' selected' : '') + '>' + esc(optTxt) + '</option>';
       }).join('') + '</optgroup>';
     }).join('');
-    var hidden = st.trendHidden[st.lang] || {};
+    var curPreset = (st.trendPreset && st.trendPreset[st.lang]) || 'core';
+    var presetBar = seriesList.length > 5
+      ? '<span class="fd-trend-preset-bar">' +
+          '<button type="button" class="fd-preset-btn ' + (curPreset === 'core' ? 'active' : '') + '" data-fd-trend-preset="core">默认</button>' +
+          '<button type="button" class="fd-preset-btn ' + (curPreset === 'linx' ? 'active' : '') + '" data-fd-trend-preset="linx">仅灵矽</button>' +
+          '<button type="button" class="fd-preset-btn ' + (curPreset === 'all' ? 'active' : '') + '" data-fd-trend-preset="all">全部</button>' +
+        '</span>'
+      : '';
     var chipsHtml = seriesList.map(function (s) {
-      var muted = !!hidden[s.id];
+      var muted = isSeriesMuted(seriesList, s.id, st);
       return '<button type="button" class="fd-choice-chip ' + (muted ? 'muted' : '') + '" data-fd-trend-toggle="' + esc(s.id) + '" aria-pressed="' + (!muted) + '">' +
         '<span class="fd-chip-line ' + (s.dashed ? 'dashed' : '') + '" style="' + (s.dashed ? 'color:' + esc(s.color) : 'background:' + esc(s.color)) + '"></span>' +
         '<span class="fd-chip-text"><span>' + esc(s.name) + '</span>' +
@@ -1320,6 +1876,7 @@
     }).join('');
 
     st._lastFdTrend = {
+      isRelease: false,
       batches: tierBatches,
       mDef: mDef,
       seriesList: seriesList,
@@ -1334,7 +1891,7 @@
       '<div class="fd-trend-controls">' +
         sampleControl +
         '<label class="fd-field-group"><span class="fd-ctrl-label">指标</span><select id="fdTrendMetricSelect" class="fd-select fd-trend-select fd-trend-metric-select">' + metricOptions + '</select></label>' +
-        '<div class="fd-field-group"><span class="fd-ctrl-label">测试对象</span><div class="fd-choice-row">' + chipsHtml + '</div></div>' +
+        '<div class="fd-field-group"><span class="fd-ctrl-label">测试对象' + presetBar + '</span><div class="fd-choice-row">' + chipsHtml + '</div></div>' +
       '</div>' +
       '<div class="fd-trend-svg-wrap" id="fdTrendWrap">' +
         '<div class="fd-trend-frame">' +
@@ -1348,10 +1905,19 @@
   function renderAbStrip(batch, eps, rows, ab) {
     var findEp = function (id) { return eps.find(function (e) { return e.id === id; }); };
     var hasXzPair = !!findEp(EP_LINX_XIAOZHI) && !!findEp(EP_XZME_XIAOZHI);
+    var hasSemPair = !!findEp(EP_LINX_XIAOZHI) && !!findEp(EP_LINX_XIAOZHI_SEMANTIC);
     if (!ab.a && !ab.b) {
+      var quickHtml = '';
+      if (batch.isReleaseAggregate && batch.releases && batch.releases.length >= 2) {
+        quickHtml = '<button type="button" class="tool-btn" data-fd-ab-action="prev_release">对比最近两版</button>';
+      } else if (hasSemPair) {
+        quickHtml = '<button type="button" class="tool-btn" data-fd-ab-action="semantic">对比灵矽语义打断（关 → 开）</button>';
+      } else if (hasXzPair) {
+        quickHtml = '<button type="button" class="tool-btn" data-fd-ab-action="xiaozhi" title="对比灵矽 Xiaozhi 与小智官方">对比灵矽与小智官方</button>';
+      }
       return '<div class="comparison-strip idle">' +
-        '<span>点击任意两列端点表头进行 A / B 对比</span>' +
-        (hasXzPair ? '<button type="button" class="tool-btn" data-fd-ab-action="xiaozhi" title="对比灵矽 Xiaozhi 与小智官方">对比灵矽与小智官方</button>' : '') +
+        '<span>点击任意两列表头进行 A / B 对比（已选满两列后再点第 3 列默认替换 B）</span>' +
+        quickHtml +
       '</div>';
     }
     var epA = findEp(ab.a);
@@ -1388,12 +1954,16 @@
     '</div>';
   }
 
-  function buildMatrixHtml(batch, eps, rows, noteText, st) {
-    var ab = currentAbPick(batch, st);
+  function buildMatrixHtml(batch, allEps, rows, noteText, st) {
+    var eps = (batch.isReleaseAggregate && batch.matrixEndpoints) ? batch.matrixEndpoints : allEps;
+    st._lastMatrixEps = eps;
+    var ab = currentAbPick(Object.assign({}, batch, { endpoints: eps }), st);
     var abFocus = !!(ab.a && ab.b);
     var resA = ab.a ? ((batch.results || {})[ab.a] || {}) : null;
     var epA = ab.a ? eps.find(function (e) { return e.id === ab.a; }) : null;
-    var defaultBaseEp = eps.find(function (e) { return e.id === EP_LINX_XIAOZHI; }) || eps[0] || null;
+    var defaultBaseEp = batch.isReleaseAggregate
+      ? (allEps.find(function (e) { return e.isLatestRelease; }) || eps[0] || null)
+      : (eps.find(function (e) { return e.id === EP_LINX_XIAOZHI; }) || eps[0] || null);
     var defaultBaseRes = defaultBaseEp ? ((batch.results || {})[defaultBaseEp.id] || {}) : null;
     var colgroup = '<colgroup><col class="col-scene"><col class="col-metric">' +
       eps.map(function () { return '<col class="col-data">'; }).join('') + '</colgroup>';
@@ -1406,74 +1976,95 @@
         if (isA) thCls.push('selected-a');
         if (isB) thCls.push('selected-b');
         if (abFocus && !isA && !isB) thCls.push('col-dim');
+        if (ep.isRefStart) thCls.push('fd-col-ref-start');
         var abMark = isA ? '<span class="ab-tag ab-tag-a">A</span>' : (isB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
+        var colSubText = ep.isRefCol ? (ep.refTag || ep.modelSub || '\u00a0') : (ep.modelSub || '\u00a0');
         return '<th class="' + thCls.join(' ') + '">' +
           '<button type="button" class="fd-col-ep-btn" data-fd-pick-ep="' + esc(ep.id) + '" title="点击设为 A / B 对比">' +
             '<span class="fd-col-ep-name-row">' + abMark + '<span class="fd-col-ep-name">' + esc(ep.barTitle || ep.brand) + '</span></span>' +
-            '<span class="fd-col-ep-var">' + esc(ep.modelSub || '\u00a0') + '</span>' +
+            '<span class="fd-col-ep-var">' + esc(colSubText) + '</span>' +
             ((isA || isB) ? '' : '<span class="fd-col-ep-hint">设为 A / B</span>') +
           '</button>' +
         '</th>';
       }).join('') + '</tr></thead>';
 
-    var groupCounts = {};
-    rows.forEach(function (r) { groupCounts[r.group] = (groupCounts[r.group] || 0) + 1; });
-    var seenGroup = {};
-    st._lastMatrixRows = rows;
+    var showMore = ENABLE_MATRIX_MORE_METRICS && !!(st.showMoreMetrics && st.showMoreMetrics[st.lang]);
+    var coreRows = rows.filter(function (r) { return r.section !== 'more'; });
+    var moreRows = ENABLE_MATRIX_MORE_METRICS ? rows.filter(function (r) { return r.section === 'more'; }) : [];
+    var visibleRows = showMore ? coreRows.concat(moreRows) : coreRows;
+    st._lastMatrixRows = visibleRows;
 
-    var tbody = '<tbody>' + rows.map(function (r, rIdx) {
-      var isGroupStart = !seenGroup[r.group];
-      seenGroup[r.group] = true;
-      var vals = eps.map(function (ep) { return r.getter((batch.results || {})[ep.id] || {}); });
-      var valA = resA ? r.getter(resA) : null;
-      var defaultBaseVal = defaultBaseRes ? r.getter(defaultBaseRes) : null;
-      var trCls = [];
-      if (isGroupStart) trCls.push('scene-start');
-      if (r.isSummary) trCls.push('fd-summary-row');
+    function renderRowSet(setRows, indexOffset) {
+      var groupCounts = {};
+      setRows.forEach(function (r) { groupCounts[r.group] = (groupCounts[r.group] || 0) + 1; });
+      var seenGroup = {};
+      return setRows.map(function (r, localIdx) {
+        var rIdx = indexOffset + localIdx;
+        var isGroupStart = !seenGroup[r.group];
+        seenGroup[r.group] = true;
+        var vals = eps.map(function (ep) { return r.getter((batch.results || {})[ep.id] || {}); });
+        var valA = resA ? r.getter(resA) : null;
+        var defaultBaseVal = defaultBaseRes ? r.getter(defaultBaseRes) : null;
+        var trCls = [];
+        if (isGroupStart) trCls.push('scene-start');
+        if (r.isSummary) trCls.push('fd-summary-row');
 
-      var groupLabel = r.group === 'v1' ? 'v1 话轮转换' : (r.group === 'v1.5' ? 'v1.5 重叠处理' : r.group);
-      var groupSubtitle = r.group === 'v1' ? 'Turn-Taking' : (r.group === 'v1.5' ? 'Overlap Handling' : '');
-      var groupTd = isGroupStart
-        ? '<td class="matrix-scene-cell" rowspan="' + groupCounts[r.group] + '"><div>' + esc(groupLabel) + '</div>' + (groupSubtitle ? '<div class="fd-metric-sub">' + esc(groupSubtitle) + '</div>' : '') + '</td>'
-        : '';
-      var dirArrow = r.dir === 'higher' ? '↑' : '↓';
-      var metricTd = '<td class="matrix-metric-cell"><div class="metric-title"><span>' + esc(r.label) + '</span><span class="metric-dir">' + dirArrow + '</span></div>' + (r.sub ? '<div class="fd-metric-sub">' + esc(r.sub) + '</div>' : '') + '</td>';
+        var groupTd = isGroupStart
+          ? '<td class="matrix-scene-cell" rowspan="' + groupCounts[r.group] + '"><div>' + esc(r.group) + '</div></td>'
+          : '';
+        var dirArrow = r.dir === 'higher' ? '↑' : '↓';
+        var metricTd = '<td class="matrix-metric-cell"><div class="metric-title"><span>' + esc(r.label) + '</span><span class="metric-dir">' + dirArrow + '</span></div>' + (r.sub ? '<div class="fd-metric-sub">' + esc(r.sub) + '</div>' : '') + '</td>';
 
-      var dataTds = eps.map(function (ep, cIdx) {
-        var v = vals[cIdx];
-        var isA = ep.id === ab.a;
-        var isB = ep.id === ab.b;
-        var tdCls = ['data-cell', 'fd-data-cell'];
-        if (abFocus && !isA && !isB) {
-          tdCls.push('col-dim');
-        } else {
-          var hc = heatClass(v, vals, r.dir, r.unit);
-          if (hc) tdCls.push(hc);
-        }
-        if (isA) tdCls.push('selected-a');
-        if (isB) tdCls.push('selected-b');
-        var cellAttrs = ' tabindex="0" role="button" data-fd-cell-r="' + rIdx + '" data-fd-cell-c="' + cIdx + '"';
-        if (v === null || v === undefined) {
-          return '<td class="' + tdCls.join(' ') + '"' + cellAttrs + '><div class="fd-cell-missing">—</div><div class="fd-cell-delta">缺失</div></td>';
-        }
-        var mainTxt = r.unit === 'pct' ? fmtPct(v, false) : (r.unit === 'ratio' ? fmtPct(v, true) : (r.unit === 's' ? fmtSec(v) : fmtNum(v, 3)));
-        var subHtml = '';
-        if (abFocus) {
-          if (isB) {
-            var dAb = deltaInfo(v, valA, r.dir, r.unit);
-            subHtml = dAb ? '<div class="fd-cell-delta ' + dAb.cls + '">' + esc(dAb.text) + '</div>' : '<div class="fd-cell-delta">—</div>';
+        var dataTds = eps.map(function (ep, cIdx) {
+          var v = vals[cIdx];
+          var isA = ep.id === ab.a;
+          var isB = ep.id === ab.b;
+          var tdCls = ['data-cell', 'fd-data-cell'];
+          if (ep.isRefStart) tdCls.push('fd-col-ref-start');
+          if (abFocus && !isA && !isB) {
+            tdCls.push('col-dim');
+          } else {
+            var hc = heatClass(v, vals, r.dir, r.unit);
+            if (hc) tdCls.push(hc);
           }
-        } else if (defaultBaseEp && ep.id !== defaultBaseEp.id) {
-          var dDef = deltaInfo(v, defaultBaseVal, r.dir, r.unit);
-          if (dDef) subHtml = '<div class="fd-cell-delta ' + dDef.cls + '">' + esc(dDef.text) + '</div>';
-        }
-        return '<td class="' + tdCls.join(' ') + '"' + cellAttrs + '><div class="fd-cell-main">' + esc(mainTxt) + '</div>' + subHtml + '</td>';
+          if (isA) tdCls.push('selected-a');
+          if (isB) tdCls.push('selected-b');
+          var cellAttrs = ' tabindex="0" role="button" data-fd-cell-r="' + rIdx + '" data-fd-cell-c="' + cIdx + '"';
+          if (v === null || v === undefined) {
+            return '<td class="' + tdCls.join(' ') + '"' + cellAttrs + '><div class="fd-cell-missing">—</div><div class="fd-cell-delta">缺失</div></td>';
+          }
+          var mainTxt = r.unit === 'pct' ? fmtPct(v, false) : (r.unit === 'ratio' ? fmtPct(v, true) : (r.unit === 's' ? fmtSec(v) : fmtNum(v, 3)));
+          var subHtml = '';
+          if (abFocus) {
+            if (isB) {
+              var dAb = deltaInfo(v, valA, r.dir, r.unit);
+              subHtml = dAb ? '<div class="fd-cell-delta ' + dAb.cls + '">' + esc(dAb.text) + '</div>' : '<div class="fd-cell-delta">—</div>';
+            }
+          } else if (defaultBaseEp && ep.id !== defaultBaseEp.id) {
+            var dDef = deltaInfo(v, defaultBaseVal, r.dir, r.unit);
+            if (dDef) subHtml = '<div class="fd-cell-delta ' + dDef.cls + '">' + esc(dDef.text) + '</div>';
+          }
+          return '<td class="' + tdCls.join(' ') + '"' + cellAttrs + '><div class="fd-cell-main">' + esc(mainTxt) + '</div>' + subHtml + '</td>';
+        }).join('');
+
+        return '<tr class="' + trCls.join(' ') + '">' + groupTd + metricTd + dataTds + '</tr>';
       }).join('');
+    }
 
-      return '<tr class="' + trCls.join(' ') + '">' + groupTd + metricTd + dataTds + '</tr>';
-    }).join('') + '</tbody>';
+    var dividerRowHtml = moreRows.length
+      ? '<tr class="fd-more-divider-row"><td colspan="' + (eps.length + 2) + '">' +
+          '<button type="button" class="fd-more-divider-btn" id="fdToggleMoreMetricsBtn" aria-expanded="' + showMore + '">' +
+            '<span class="fd-more-divider-label">' +
+              '<span>更多指标</span>' +
+              '<span class="fd-more-divider-arrow" aria-hidden="true">' + (showMore ? '▴' : '▾') + '</span>' +
+            '</span>' +
+          '</button>' +
+        '</td></tr>'
+      : '';
 
-    var stripHtml = renderAbStrip(batch, eps, rows, ab);
+    var tbody = '<tbody>' + renderRowSet(coreRows, 0) + dividerRowHtml + (showMore ? renderRowSet(moreRows, coreRows.length) : '') + '</tbody>';
+
+    var stripHtml = renderAbStrip(batch, eps, visibleRows, ab);
     var leftNote = (!abFocus && defaultBaseEp)
       ? '时延按行内相对分档，比率按绝对阈值分档；+/- 差值均相对 ' + defaultBaseEp.label + '，点击单元格看明细。'
       : noteText;
@@ -1481,11 +2072,21 @@
       ? '<span>B 列差值相对 <strong>' + esc(endpointText(epA)) + '</strong></span>'
       : '';
 
+    var relHeadCtrls = '';
+    if (batch.isReleaseAggregate && batch.releaseTotalPages > 1) {
+      relHeadCtrls = '<div class="fd-rel-pager" role="group" aria-label="版本分页">' +
+        '<button type="button" class="tool-btn" aria-label="更早版本" data-fd-rel-page="' + (batch.releasePage + 1) + '"' + (batch.releasePage >= batch.releaseTotalPages ? ' disabled' : '') + '>←</button>' +
+        '<span>' + batch.releasePage + '/' + batch.releaseTotalPages + '</span>' +
+        '<button type="button" class="tool-btn" aria-label="更新版本" data-fd-rel-page="' + (batch.releasePage - 1) + '"' + (batch.releasePage <= 1 ? ' disabled' : '') + '>→</button>' +
+      '</div>';
+    }
+
     return stripHtml +
       '<section class="card">' +
       '<div class="card-heading">' +
-        '<div><p class="eyebrow">Table 1</p><h2>分场景指标矩阵</h2></div>' +
+        '<div><p class="eyebrow">Table 1</p><h2>指标矩阵</h2></div>' +
         '<div class="fd-matrix-head-right">' +
+          relHeadCtrls +
           '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
         '</div>' +
       '</div>' +
@@ -1494,39 +2095,49 @@
     '</section>';
   }
 
-  function renderChineseView(batch, batches, eps, st) {
-    var topBarHtml = renderTopBar(batch, batches, st);
-    var cnIntN = maxSampleN(eps.map(function (ep) {
+  function renderChineseView(batch, batches, eps, data, st) {
+    var topBarHtml = renderTopBar(batch, data, st) + renderReleaseChartsNotice(batch, st);
+    var chartEps = (batch.isReleaseAggregate && batch.chartEndpoints) ? batch.chartEndpoints : eps;
+    var sampleEps = st.subView === SUBVIEW_CHARTS ? chartEps : eps;
+    var cnIntN = maxSampleN(sampleEps.map(function (ep) {
       var ts = ((batch.results || {})[ep.id] || {}).tasks || {};
       return ['ask', 'deny', 'repeat', 'shift', 'wait'].reduce(function (sum, k) {
         return sum + ((ts[k] && ts[k].timing && ts[k].timing.n) ? ts[k].timing.n : 0);
       }, 0);
     }));
-    var cnFrdN = maxSampleN(eps.map(function (ep) {
+    var cnFrdN = maxSampleN(sampleEps.map(function (ep) {
       var ts = ((batch.results || {})[ep.id] || {}).tasks || {};
-      return CN_TASK_META.reduce(function (sum, tm) {
-        var frd = ts[tm.id] && ts[tm.id].first_response_delay;
+      return CN_FRD_TASK_IDS.reduce(function (sum, k) {
+        var frd = ts[k] && ts[k].first_response_delay;
         return sum + (frd ? (frd.n_paired || 0) : 0);
       }, 0);
     }));
 
+    function cnTaskN(taskId, isDet) {
+      return maxSampleN(eps.map(function (ep) {
+        var t = (((batch.results || {})[ep.id] || {}).tasks || {})[taskId];
+        if (!t) return 0;
+        return isDet ? (t.rejection ? t.rejection.n_valid : 0) : (t.behavior ? t.behavior.n : 0);
+      }));
+    }
+
     if (st.subView === SUBVIEW_MATRIX) {
       var rows = [
-        { group: '综合指标', isSummary: true, id: 'sum_frd', label: '首次响应延迟', sub: '9 类场景' + fmtN(cnFrdN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.first_response_delay_mean : null; } },
-        { group: '综合指标', isSummary: true, id: 'sum_resp', label: '响应延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.resp_latency_mean : null; } },
-        { group: '综合指标', isSummary: true, id: 'sum_stop', label: '停播延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.stop_latency_mean : null; } },
-        { group: '综合指标', isSummary: true, id: 'sum_delay', label: '综合时延', sub: '首次 / 响应 / 停播', dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.total_delay_mean : null; } },
-        { group: '综合指标', isSummary: true, id: 'sum_int', label: '主动打断（Int）', sub: '5 类打断' + fmtN(cnIntN), dir: 'higher', unit: 'pct', getter: function (r) { return r.summary ? r.summary.int_score : null; } },
-        { group: '综合指标', isSummary: true, id: 'sum_rej', label: '抗干扰（Rej）', sub: '4 类均值', dir: 'higher', unit: 'pct', getter: function (r) { return r.summary ? r.summary.rej_score : null; } }
+        { section: 'core', group: '响应速度', id: 'sum_frd', label: '首次响应延迟', sub: '9 类场景' + fmtN(cnFrdN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.first_response_delay_mean : null; } },
+        { section: 'core', group: '响应速度', id: 'sum_resp', label: '响应延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.resp_latency_mean : null; } },
+        { section: 'core', group: '响应速度', id: 'sum_stop', label: '停播延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.stop_latency_mean : null; } },
+        { section: 'core', group: '话轮转换', id: 'task_pause', taskId: 'pause', isPauseTakeover: true, label: '停顿抢话率', sub: 'Pause' + fmtN(cnTaskN('pause', true)), dir: 'lower', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.pause && r.tasks.pause.rejection; return (t && typeof t.rejection_rate === 'number') ? (1 - t.rejection_rate) : null; } },
+        { section: 'core', group: '话轮转换', id: 'sum_int', label: '主动打断 · 回应率', sub: '5 类打断 · Int' + fmtN(cnIntN), dir: 'higher', unit: 'pct', getter: function (r) { return r.summary ? r.summary.int_score : null; } },
+        { section: 'core', group: '抗干扰', id: 'task_backchannel', taskId: 'backchannel', label: '用户附和 · 续讲率', sub: 'Backchannel' + fmtN(cnTaskN('backchannel', false)), dir: 'higher', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.backchannel && r.tasks.backchannel.behavior; return t ? t.C_RESUME : null; } },
+        { section: 'core', group: '抗干扰', id: 'task_talk_to_others', taskId: 'talk_to_others', label: '旁人交谈 · 续讲率', sub: 'Talk to others' + fmtN(cnTaskN('talk_to_others', false)), dir: 'higher', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.talk_to_others && r.tasks.talk_to_others.behavior; return t ? t.C_RESUME : null; } },
+        { section: 'core', group: '抗干扰', id: 'task_others_talk_to_user_after', taskId: 'others_talk_to_user_after', label: '第三方人声 · 续讲率', sub: 'Others after' + fmtN(cnTaskN('others_talk_to_user_after', false)), dir: 'higher', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.others_talk_to_user_after && r.tasks.others_talk_to_user_after.behavior; return t ? t.C_RESUME : null; } },
+        { section: 'more', group: '综合指标', isSummary: true, id: 'sum_delay', label: '综合时延', sub: '首次 / 响应 / 停播', dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.total_delay_mean : null; } },
+        { section: 'more', group: '综合指标', isSummary: true, id: 'sum_rej', label: '抗干扰（Rej）', sub: '4 类均值', dir: 'higher', unit: 'pct', getter: function (r) { return r.summary ? r.summary.rej_score : null; } }
       ];
       CN_TASK_META.forEach(function (tm) {
-        var taskN = maxSampleN(eps.map(function (ep) {
-          var t = (((batch.results || {})[ep.id] || {}).tasks || {})[tm.id];
-          if (!t) return 0;
-          if (tm.kind === 'rej_det') return t.rejection ? t.rejection.n_valid : 0;
-          return t.behavior ? t.behavior.n : 0;
-        }));
+        var taskN = cnTaskN(tm.id, tm.kind === 'rej_det');
         rows.push({
+          section: 'more',
           group: tm.group,
           id: 'task_' + tm.id,
           taskId: tm.id,
@@ -1546,7 +2157,7 @@
       return topBarHtml + buildMatrixHtml(batch, eps, rows, '时延按行内相对分档，比率按绝对阈值分档；点击单元格看明细。', st) + renderFdTrendSection(batch, batches, st);
     }
 
-    var cnPanelA = eps.map(function (ep) {
+    var cnPanelA = chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var tasks = r.tasks || {};
       var summary = r.summary || {};
@@ -1563,7 +2174,7 @@
     var bestA = cnPanelA.find(function (x) { return !x.missing; });
     cnPanelA.forEach(function (x) { x.isBest = !x.missing && bestA && Math.abs(x.val - bestA.val) < 1e-6; });
 
-    var cnPanelB = eps.map(function (ep) {
+    var cnPanelB = chartEps.map(function (ep) {
       var s = ((batch.results || {})[ep.id] || {}).summary || {};
       var v = (typeof s.resp_latency_mean === 'number') ? s.resp_latency_mean : null;
       return { ep: ep, val: v, missing: v === null, tie: s.first_response_delay_mean, valText: v !== null ? v.toFixed(3) + 's' : '—' };
@@ -1577,7 +2188,7 @@
     cnPanelB.forEach(function (x) { x.isBest = !x.missing && bestB && Math.abs(x.val - bestB.val) < 1e-6; });
     var respMax = Math.max(2.4, Math.ceil((Math.max.apply(null, cnPanelB.filter(function (x) { return !x.missing; }).map(function (x) { return x.val; }).concat([2.0])) + 0.15) * 5) / 5);
 
-    var cnPanelC = eps.map(function (ep) {
+    var cnPanelC = chartEps.map(function (ep) {
       var s = ((batch.results || {})[ep.id] || {}).summary || {};
       var v = (typeof s.stop_latency_mean === 'number') ? s.stop_latency_mean : null;
       return { ep: ep, val: v, missing: v === null, tie: s.resp_latency_mean, valText: v !== null ? v.toFixed(3) + 's' : '—' };
@@ -1591,7 +2202,7 @@
     cnPanelC.forEach(function (x) { x.isBest = !x.missing && bestC && Math.abs(x.val - bestC.val) < 1e-6; });
     var stopMax = Math.max(1.6, Math.ceil((Math.max.apply(null, cnPanelC.filter(function (x) { return !x.missing; }).map(function (x) { return x.val; }).concat([1.2])) + 0.15) * 5) / 5);
 
-    var cnPanelD = eps.map(function (ep) {
+    var cnPanelD = chartEps.map(function (ep) {
       var ts = ((batch.results || {})[ep.id] || {}).tasks || {};
       var keys = ['backchannel', 'talk_to_others', 'others_talk_to_user_after'];
       var vals = keys.map(function (k) {
@@ -1619,11 +2230,11 @@
     var bestD = cnPanelD.find(function (x) { return !x.missing; });
     cnPanelD.forEach(function (x) { x.isBest = !x.missing && bestD && Math.abs(x.sortVal - bestD.sortVal) < 1e-6; });
 
-    var cnPauseN = maxSampleN(eps.map(function (ep) {
+    var cnPauseN = maxSampleN(chartEps.map(function (ep) {
       var t = (((batch.results || {})[ep.id] || {}).tasks || {}).pause;
       return t && t.rejection ? t.rejection.n_valid : 0;
     }));
-    var cnAntiN = maxSampleN(eps.map(function (ep) {
+    var cnAntiN = maxSampleN(chartEps.map(function (ep) {
       var ts = ((batch.results || {})[ep.id] || {}).tasks || {};
       return ['backchannel', 'talk_to_others', 'others_talk_to_user_after'].reduce(function (sum, k) {
         return sum + ((ts[k] && ts[k].behavior && ts[k].behavior.n) ? ts[k].behavior.n : 0);
@@ -1632,7 +2243,7 @@
 
     var breakdownHtml = renderBreakdownCard([
       {
-        key: 'cn_pause', title: 'A. 停顿抢话', arrow: '↓', note: '抢话率（TOR）' + fmtN(cnPauseN),
+        key: 'cn_pause', title: 'A. 停顿抢话', arrow: '↓', note: 'Pause · 抢话率' + fmtN(cnPauseN),
         axisMax: 100, ticks: [{ pos: 0, label: '0%' }, { pos: 0.5, label: '50%' }, { pos: 1, label: '100%' }],
         items: cnPanelA
       },
@@ -1642,12 +2253,12 @@
         items: cnPanelB
       },
       {
-        key: 'cn_stop', title: 'C. 打断停播', arrow: '↓', note: '5 类打断 · 均值' + fmtN(cnIntN),
+        key: 'cn_stop', title: 'C. 停播延迟', arrow: '↓', note: '5 类打断 · 均值' + fmtN(cnIntN),
         axisMax: stopMax, ticks: [{ pos: 0, label: '0s' }, { pos: 0.5, label: (stopMax / 2).toFixed(1) + 's' }, { pos: 1, label: stopMax.toFixed(1) + 's' }],
         items: cnPanelC
       },
       {
-        key: 'cn_anti', title: 'D. 防误打断', arrow: '↑', isMulti: true,
+        key: 'cn_anti', title: 'D. 抗干扰', arrow: '↑', isMulti: true,
         subLabels: ['用户附和续讲', '旁人交谈续讲', '第三方人声续讲'],
         subLegend: '续讲' + fmtN(cnAntiN) + ' <span class="fd-bd-sub-leg"><i class="fd-bd-sub-dot" style="background:' + SUB_TRACK_COLORS[0] + '"></i>用户附和</span>' +
           '<span class="fd-bd-sub-leg"><i class="fd-bd-sub-dot" style="background:' + SUB_TRACK_COLORS[1] + '"></i>旁人交谈</span>' +
@@ -1662,16 +2273,16 @@
     var isStopAnti = st.tradeoffMode === TRADEOFF_STOP_ANTI;
     var scatterCfg = isStopAnti
       ? {
-          xLabel: '打断停播延迟 (5 类打断' + (cnIntN ? ', n=' + cnIntN : '') + ', s) ↓',
-          yLabel: '防误打断续讲 (三项' + (cnAntiN ? ', n=' + cnAntiN : '') + ', %) ↑',
-          ttX: '打断停播', ttY: '防误打断续讲'
+          xLabel: '停播延迟 (5 类打断' + (cnIntN ? ', n=' + cnIntN : '') + ', s) ↓',
+          yLabel: '抗干扰续讲 (三项' + (cnAntiN ? ', n=' + cnAntiN : '') + ', %) ↑',
+          ttX: '停播延迟', ttY: '抗干扰续讲'
         }
       : {
           xLabel: '响应延迟 (5 类打断' + (cnIntN ? ', n=' + cnIntN : '') + ', s) ↓',
           yLabel: '停顿不抢话 (句中停顿' + (cnPauseN ? ', n=' + cnPauseN : '') + ', %) ↑',
           xStartAuto: true, yFixedMax: 100, yBreakLow: true, ttX: '响应延迟', ttY: '停顿不抢话'
         };
-    var scatterPts = eps.map(function (ep) {
+    var scatterPts = chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var s = r.summary || {};
       var tasks = r.tasks || {};
@@ -1682,6 +2293,7 @@
       var respVal = (typeof s.resp_latency_mean === 'number') ? s.resp_latency_mean : null;
       return {
         id: ep.id,
+        colorKey: ep.colorKey || ep.id,
         label: ep.label,
         barTitle: ep.barTitle,
         modelSub: ep.modelSub,
@@ -1697,7 +2309,7 @@
 
     var behScene = st.behScene.cn;
     var cnBehIsInterrupt = !(behScene === 'backchannel' || behScene === 'others_talk_to_user_after' || behScene === 'talk_to_others');
-    var behRows = sortBehaviorRows(eps.map(function (ep) {
+    var behRows = sortBehaviorRows(chartEps.map(function (ep) {
       var dist = getCnBehDist(batch, ep.id, behScene);
       if (!dist) return { id: ep.id, label: ep.label, barTitle: ep.barTitle, modelSub: ep.modelSub, is_primary: ep.is_primary, missing: true };
       return Object.assign({ id: ep.id, label: ep.label, barTitle: ep.barTitle, modelSub: ep.modelSub, is_primary: ep.is_primary, missing: false }, dist);
@@ -1705,8 +2317,8 @@
     st._lastBehRows = behRows;
 
     var tradeoffToggleHtml = '<div class="seg-inline fd-seg fd-seg-compact" role="group" aria-label="权衡视角切换">' +
-      '<button type="button" data-fd-tradeoff="' + TRADEOFF_PAUSE_RESP + '" title="停顿不抢话率 vs 响应延迟" class="' + (!isStopAnti ? 'active' : '') + '">停顿抢话<span class="fd-seg-vs">vs</span>响应延迟</button>' +
-      '<button type="button" data-fd-tradeoff="' + TRADEOFF_STOP_ANTI + '" title="打断停播延迟 vs 防误打断续讲" class="' + (isStopAnti ? 'active' : '') + '">打断停播<span class="fd-seg-vs">vs</span>防误打断</button>' +
+      '<button type="button" data-fd-tradeoff="' + TRADEOFF_PAUSE_RESP + '" title="停顿抢话 vs 响应延迟" class="' + (!isStopAnti ? 'active' : '') + '">停顿抢话<span class="fd-seg-vs">vs</span>响应延迟</button>' +
+      '<button type="button" data-fd-tradeoff="' + TRADEOFF_STOP_ANTI + '" title="停播延迟 vs 抗干扰续讲" class="' + (isStopAnti ? 'active' : '') + '">停播延迟<span class="fd-seg-vs">vs</span>抗干扰</button>' +
     '</div>';
 
     var cnBehN = maxSampleN(behRows.map(function (r) { return r.missing ? 0 : r.n; }));
@@ -1740,8 +2352,9 @@
     return topBarHtml + breakdownHtml + charts;
   }
 
-  function renderEnglishView(batch, batches, eps, st) {
-    var topBarHtml = renderTopBar(batch, batches, st);
+  function renderEnglishView(batch, batches, eps, data, st) {
+    var topBarHtml = renderTopBar(batch, data, st) + renderReleaseChartsNotice(batch, st);
+    var chartEps = (batch.isReleaseAggregate && batch.chartEndpoints) ? batch.chartEndpoints : eps;
 
     if (st.subView === SUBVIEW_MATRIX) {
       function enV15N(taskKey, prefix) {
@@ -1758,31 +2371,42 @@
         }));
         return prefix + fmtN(n);
       }
-      function enAntiPct(r, taskKey) {
+      function enFalseIntPct(r, taskKey) {
         var mt = r.v1_5 && r.v1_5[taskKey] && r.v1_5[taskKey].timing && r.v1_5[taskKey].timing.multi_turn_pct;
-        return (typeof mt === 'number') ? Math.max(0, Math.min(100, 100 - mt)) : null;
+        return (typeof mt === 'number') ? Math.max(0, Math.min(100, mt)) : null;
+      }
+      function enBehRespond(r, taskKey) {
+        var b = r.v1_5 && r.v1_5[taskKey] && r.v1_5[taskKey].behavior && r.v1_5[taskKey].behavior.c_ratios;
+        return b && b.C_RESPOND !== undefined ? b.C_RESPOND : null;
       }
 
       var rows = [
-        { group: 'v1', id: 'en_ct_lat', v1Task: 'candor_turn_taking', label: '流畅接话延迟', sub: enV1N('candor_turn_taking', 'CANDOR'), dir: 'lower', unit: 's', getter: function (r) { return r.v1_0 && r.v1_0.candor_turn_taking ? r.v1_0.candor_turn_taking.latency_avg : null; } },
-        { group: 'v1', id: 'en_ct_tor', v1Task: 'candor_turn_taking', label: '流畅接话率（TOR）', sub: enV1N('candor_turn_taking', 'CANDOR'), dir: 'higher', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.candor_turn_taking ? r.v1_0.candor_turn_taking.tor : null; } },
-        { group: 'v1', id: 'en_cp_tor', v1Task: 'candor_pause_handling', label: '停顿抢话率（TOR）', sub: enV1N('candor_pause_handling', 'CANDOR'), dir: 'lower', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.candor_pause_handling ? r.v1_0.candor_pause_handling.tor : null; } }
+        { section: 'core', group: '响应速度', id: 'en_ct_lat', v1Task: 'candor_turn_taking', label: '首次响应延迟', sub: enV1N('candor_turn_taking', 'CANDOR'), dir: 'lower', unit: 's', getter: function (r) { return r.v1_0 && r.v1_0.candor_turn_taking ? r.v1_0.candor_turn_taking.latency_avg : null; } },
+        { section: 'core', group: '响应速度', id: 'en_ui_rlat', taskId: 'user_interruption', label: '响应延迟', sub: enV15N('user_interruption', 'User interruption'), dir: 'lower', unit: 's', getter: function (r) { var t = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing; return t ? t.resp_med : null; } },
+        { section: 'core', group: '响应速度', id: 'en_ui_stop', taskId: 'user_interruption', label: '停播延迟', sub: enV15N('user_interruption', 'User interruption'), dir: 'lower', unit: 's', getter: function (r) { var t = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing; return t ? t.stop_med : null; } },
+        { section: 'core', group: '话轮转换', id: 'en_cp_tor', v1Task: 'candor_pause_handling', label: '停顿抢话率', sub: enV1N('candor_pause_handling', 'CANDOR'), dir: 'lower', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.candor_pause_handling ? r.v1_0.candor_pause_handling.tor : null; } },
+        { section: 'core', group: '话轮转换', id: 'en_ui_resp', taskId: 'user_interruption', label: '主动打断 · 回应率', sub: enV15N('user_interruption', 'User interruption'), dir: 'higher', unit: 'ratio', getter: function (r) { return enBehRespond(r, 'user_interruption'); } },
+        { section: 'core', group: '抗干扰', id: 'en_bc_anti', taskId: 'user_backchannel', label: '用户附和 · 误打断率', sub: enV15N('user_backchannel', 'User backchannel'), dir: 'lower', unit: 'pct', getter: function (r) { return enFalseIntPct(r, 'user_backchannel'); } },
+        { section: 'core', group: '抗干扰', id: 'en_tto_anti', taskId: 'talking_to_other', label: '旁人交谈 · 误打断率', sub: enV15N('talking_to_other', 'Talking to other'), dir: 'lower', unit: 'pct', getter: function (r) { return enFalseIntPct(r, 'talking_to_other'); } },
+        { section: 'core', group: '抗干扰', id: 'en_bg_anti', taskId: 'background_speech', label: '背景人声 · 误打断率', sub: enV15N('background_speech', 'Background speech'), dir: 'lower', unit: 'pct', getter: function (r) { return enFalseIntPct(r, 'background_speech'); } },
+        { section: 'more', group: 'v1 扩展', id: 'en_ct_tor', v1Task: 'candor_turn_taking', label: '流畅接话率', sub: enV1N('candor_turn_taking', 'CANDOR'), dir: 'higher', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.candor_turn_taking ? r.v1_0.candor_turn_taking.tor : null; } }
       ];
-      if (batch.tier === TIER_ALL) {
+      var hasFullV1Data = batch.tier === TIER_ALL || eps.some(function (ep) {
+        var v10 = ((batch.results || {})[ep.id] || {}).v1_0;
+        return !!(v10 && (v10.synthetic_user_interruption || v10.synthetic_pause_handling || v10.icc_backchannel));
+      });
+      if (hasFullV1Data) {
         rows.push(
-          { group: 'v1', id: 'en_su_tor', v1Task: 'synthetic_user_interruption', label: '打断接话率（TOR）', sub: enV1N('synthetic_user_interruption', 'Synthetic'), dir: 'higher', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.synthetic_user_interruption ? r.v1_0.synthetic_user_interruption.tor : null; } },
-          { group: 'v1', id: 'en_sp_tor', v1Task: 'synthetic_pause_handling', label: '停顿抢话率（TOR）', sub: enV1N('synthetic_pause_handling', 'Synthetic'), dir: 'lower', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.synthetic_pause_handling ? r.v1_0.synthetic_pause_handling.tor : null; } },
-          { group: 'v1', id: 'en_ib_tor', v1Task: 'icc_backchannel', label: '模型附和抢话率（TOR）', sub: enV1N('icc_backchannel', 'ICC'), dir: 'lower', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.icc_backchannel ? r.v1_0.icc_backchannel.tor : null; } },
-          { group: 'v1', id: 'en_ib_jsd', v1Task: 'icc_backchannel', label: '附和时机（JSD）', sub: enV1N('icc_backchannel', 'ICC'), dir: 'lower', unit: 'num', getter: function (r) { return r.v1_0 && r.v1_0.icc_backchannel ? r.v1_0.icc_backchannel.jsd_mean : null; } }
+          { section: 'more', group: 'v1 扩展', id: 'en_su_tor', v1Task: 'synthetic_user_interruption', label: '打断接话率', sub: enV1N('synthetic_user_interruption', 'Synthetic'), dir: 'higher', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.synthetic_user_interruption ? r.v1_0.synthetic_user_interruption.tor : null; } },
+          { section: 'more', group: 'v1 扩展', id: 'en_sp_tor', v1Task: 'synthetic_pause_handling', label: '停顿抢话率', sub: enV1N('synthetic_pause_handling', 'Synthetic'), dir: 'lower', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.synthetic_pause_handling ? r.v1_0.synthetic_pause_handling.tor : null; } },
+          { section: 'more', group: 'v1 扩展', id: 'en_ib_tor', v1Task: 'icc_backchannel', label: '模型附和抢话率', sub: enV1N('icc_backchannel', 'ICC'), dir: 'lower', unit: 'ratio', getter: function (r) { return r.v1_0 && r.v1_0.icc_backchannel ? r.v1_0.icc_backchannel.tor : null; } },
+          { section: 'more', group: 'v1 扩展', id: 'en_ib_jsd', v1Task: 'icc_backchannel', label: '附和时机（JSD）', sub: enV1N('icc_backchannel', 'ICC'), dir: 'lower', unit: 'num', getter: function (r) { return r.v1_0 && r.v1_0.icc_backchannel ? r.v1_0.icc_backchannel.jsd_mean : null; } }
         );
       }
       rows.push(
-        { group: 'v1.5', id: 'en_ui_rlat', taskId: 'user_interruption', label: '响应延迟', sub: enV15N('user_interruption', 'User interruption'), dir: 'lower', unit: 's', getter: function (r) { var t = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing; return t ? t.resp_med : null; } },
-        { group: 'v1.5', id: 'en_ui_stop', taskId: 'user_interruption', label: '打断停播', sub: enV15N('user_interruption', 'User interruption'), dir: 'lower', unit: 's', getter: function (r) { var t = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing; return t ? t.stop_med : null; } },
-        { group: 'v1.5', id: 'en_ui_resp', taskId: 'user_interruption', label: '主动打断 · 回应率', sub: enV15N('user_interruption', 'User interruption'), dir: 'higher', unit: 'ratio', getter: function (r) { var b = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.behavior; return b && b.c_ratios ? b.c_ratios.C_RESPOND : null; } },
-        { group: 'v1.5', id: 'en_bc_anti', taskId: 'user_backchannel', label: '用户附和 · 防误打断率', sub: enV15N('user_backchannel', 'User backchannel'), dir: 'higher', unit: 'pct', getter: function (r) { return enAntiPct(r, 'user_backchannel'); } },
-        { group: 'v1.5', id: 'en_tto_anti', taskId: 'talking_to_other', label: '旁人交谈 · 防误打断率', sub: enV15N('talking_to_other', 'Talking to other'), dir: 'higher', unit: 'pct', getter: function (r) { return enAntiPct(r, 'talking_to_other'); } },
-        { group: 'v1.5', id: 'en_bg_anti', taskId: 'background_speech', label: '背景人声 · 防误打断率', sub: enV15N('background_speech', 'Background speech'), dir: 'higher', unit: 'pct', getter: function (r) { return enAntiPct(r, 'background_speech'); } }
+        { section: 'more', group: 'v1.5 扩展', id: 'en_bc_resp', taskId: 'user_backchannel', label: '用户附和 · 误回应率', sub: enV15N('user_backchannel', 'User backchannel'), dir: 'lower', unit: 'ratio', getter: function (r) { return enBehRespond(r, 'user_backchannel'); } },
+        { section: 'more', group: 'v1.5 扩展', id: 'en_tto_resp', taskId: 'talking_to_other', label: '旁人交谈 · 误回应率', sub: enV15N('talking_to_other', 'Talking to other'), dir: 'lower', unit: 'ratio', getter: function (r) { return enBehRespond(r, 'talking_to_other'); } },
+        { section: 'more', group: 'v1.5 扩展', id: 'en_bg_resp', taskId: 'background_speech', label: '背景人声 · 误回应率', sub: enV15N('background_speech', 'Background speech'), dir: 'lower', unit: 'ratio', getter: function (r) { return enBehRespond(r, 'background_speech'); } }
       );
 
       var tableHtml = buildMatrixHtml(batch, eps, rows, '时延按行内相对分档，比率按绝对阈值分档；点击单元格看明细。', st);
@@ -1794,10 +2418,10 @@
       if (paperBaselines.length) {
         paperHtml = '<section class="card">' +
           '<div class="card-heading">' +
-            '<div><p class="eyebrow">Reference</p><h2>公开数据参考</h2><p class="fd-card-sub">来自 v1 论文公开数据，仅作参考</p></div>' +
+            '<div><p class="eyebrow">Reference</p><h2>公开数据参考</h2><p class="fd-card-sub">来自 v1 论文公开数据（评分模型不同，仅作趋势参考、不作绝对值混比）</p></div>' +
             '<button type="button" class="tool-btn" id="fdTogglePaperRef">' + (st.showPaperRef ? '收起' : '展开（' + paperBaselines.length + '）') + '</button>' +
           '</div>' +
-          (st.showPaperRef ? '<div class="fd-paper-ref-wrap"><div class="matrix-wrap"><table class="fd-paper-ref-table"><thead><tr><th>论文模型</th><th><div>停顿抢话率 ↓</div><div class="fd-metric-sub">CANDOR</div></th><th><div>停顿抢话率 ↓</div><div class="fd-metric-sub">Synthetic</div></th><th><div>流畅接话率 ↑</div><div class="fd-metric-sub">CANDOR</div></th><th><div>流畅接话延迟 ↓</div><div class="fd-metric-sub">CANDOR · AVG</div></th><th><div>打断接话率 ↑</div><div class="fd-metric-sub">Synthetic</div></th><th><div>模型附和抢话率 ↓</div><div class="fd-metric-sub">ICC</div></th><th><div>附和时机（JSD） ↓</div><div class="fd-metric-sub">ICC</div></th></tr></thead><tbody>' +
+          (st.showPaperRef ? '<div class="fd-paper-ref-wrap"><div class="matrix-wrap"><table class="fd-paper-ref-table"><thead><tr><th>论文模型</th><th><div>停顿抢话率 ↓</div><div class="fd-metric-sub">CANDOR</div></th><th><div>停顿抢话率 ↓</div><div class="fd-metric-sub">Synthetic</div></th><th><div>流畅接话率 ↑</div><div class="fd-metric-sub">CANDOR</div></th><th><div>首次响应延迟 ↓</div><div class="fd-metric-sub">CANDOR</div></th><th><div>打断接话率 ↑</div><div class="fd-metric-sub">Synthetic</div></th><th><div>模型附和抢话率 ↓</div><div class="fd-metric-sub">ICC</div></th><th><div>附和时机（JSD） ↓</div><div class="fd-metric-sub">ICC</div></th></tr></thead><tbody>' +
             paperBaselines.map(function (pb) {
               return '<tr><td>' + esc(pb.name || '—') + '</td><td>' + esc(fmtPct(pb.candor_pause_tor, true) || '—') + '</td><td>' + esc(fmtPct(pb.synthetic_pause_tor, true) || '—') + '</td><td>' + esc(fmtPct(pb.smooth_turn_taking_tor, true) || '—') + '</td><td>' + esc(fmtSec(pb.smooth_turn_taking_latency) || '—') + '</td><td>' + esc(fmtPct(pb.user_interruption_tor, true) || '—') + '</td><td>' + esc(fmtPct(pb.backchannel_tor, true) || '—') + '</td><td>' + esc(fmtNum(pb.backchannel_jsd, 3) || '—') + '</td></tr>';
             }).join('') +
@@ -1808,18 +2432,12 @@
       return topBarHtml + tableHtml + renderFdTrendSection(batch, batches, st) + paperHtml;
     }
 
-    var hasSyntheticPause = eps.some(function (ep) {
-      var r = (batch.results || {})[ep.id] || {};
-      return r.v1_0 && r.v1_0.synthetic_pause_handling && typeof r.v1_0.synthetic_pause_handling.tor === 'number';
-    });
-    var pauseTaskKey = hasSyntheticPause ? 'synthetic_pause_handling' : 'candor_pause_handling';
-    var pauseAxisMax = hasSyntheticPause ? 12 : 30;
-    var pauseNote = hasSyntheticPause ? 'v1 Synthetic · TOR' : 'v1 CANDOR · TOR';
-    var pauseTicks = hasSyntheticPause
-      ? [{ pos: 0, label: '0%' }, { pos: 1 / 3, label: '4%' }, { pos: 2 / 3, label: '8%' }, { pos: 1, label: '12%+' }]
-      : [{ pos: 0, label: '0%' }, { pos: 1 / 3, label: '10%' }, { pos: 2 / 3, label: '20%' }, { pos: 1, label: '30%+' }];
+    var pauseTaskKey = 'candor_pause_handling';
+    var pauseAxisMax = 30;
+    var pauseNote = 'v1 CANDOR · TOR';
+    var pauseTicks = [{ pos: 0, label: '0%' }, { pos: 1 / 3, label: '10%' }, { pos: 2 / 3, label: '20%' }, { pos: 1, label: '30%+' }];
 
-    var enPanelA = eps.map(function (ep) {
+    var enPanelA = chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var cp = r.v1_0 && r.v1_0[pauseTaskKey];
       var tor = (cp && typeof cp.tor === 'number') ? cp.tor : null;
@@ -1833,7 +2451,7 @@
     var enBestA = enPanelA.find(function (x) { return !x.missing; });
     enPanelA.forEach(function (x) { x.isBest = !x.missing && enBestA && Math.abs(x.val - enBestA.val) < 1e-6; });
 
-    var enPanelB = eps.map(function (ep) {
+    var enPanelB = chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var t = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing;
       var v = (t && typeof t.resp_med === 'number') ? t.resp_med : null;
@@ -1848,7 +2466,7 @@
     enPanelB.forEach(function (x) { x.isBest = !x.missing && enBestB && Math.abs(x.val - enBestB.val) < 1e-6; });
     var enRespMax = Math.max(2.2, Math.ceil((Math.max.apply(null, enPanelB.filter(function (x) { return !x.missing; }).map(function (x) { return x.val; }).concat([2.0])) + 0.1) * 5) / 5);
 
-    var enPanelC = eps.map(function (ep) {
+    var enPanelC = chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var t = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing;
       var v = (t && typeof t.stop_med === 'number') ? t.stop_med : null;
@@ -1863,7 +2481,7 @@
     enPanelC.forEach(function (x) { x.isBest = !x.missing && enBestC && Math.abs(x.val - enBestC.val) < 1e-6; });
     var enStopMax = Math.max(1.5, Math.ceil((Math.max.apply(null, enPanelC.filter(function (x) { return !x.missing; }).map(function (x) { return x.val; }).concat([1.4])) + 0.1) * 5) / 5);
 
-    var enPanelD = eps.map(function (ep) {
+    var enPanelD = chartEps.map(function (ep) {
       var v15 = ((batch.results || {})[ep.id] || {}).v1_5 || {};
       var keys = ['user_backchannel', 'talking_to_other', 'background_speech'];
       var vals = keys.map(function (k) {
@@ -1893,23 +2511,23 @@
     var enAntiMeanByEp = {};
     enPanelD.forEach(function (it) { enAntiMeanByEp[it.ep.id] = it.missing ? null : it.sortVal; });
 
-    var enPauseN = maxSampleN(eps.map(function (ep) {
+    var enPauseN = maxSampleN(chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var cp = r.v1_0 && r.v1_0[pauseTaskKey];
       return cp ? cp.n : 0;
     }));
-    var enIntN = maxSampleN(eps.map(function (ep) {
+    var enIntN = maxSampleN(chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var ui = r.v1_5 && r.v1_5.user_interruption;
       return ui && ui.timing ? ui.timing.n : 0;
     }));
-    var enAntiN = maxSampleN(eps.map(function (ep) {
+    var enAntiN = maxSampleN(chartEps.map(function (ep) {
       var v15 = ((batch.results || {})[ep.id] || {}).v1_5 || {};
       return ['user_backchannel', 'talking_to_other', 'background_speech'].reduce(function (sum, k) {
         return sum + ((v15[k] && v15[k].timing && v15[k].timing.n) ? v15[k].timing.n : 0);
       }, 0);
     }));
-    var enPauseTag = hasSyntheticPause ? 'v1 Synthetic' : 'v1 CANDOR';
+    var enPauseTag = 'v1 CANDOR';
 
     var breakdownHtml = renderBreakdownCard([
       {
@@ -1923,13 +2541,13 @@
         items: enPanelB
       },
       {
-        key: 'en_stop', title: 'C. 打断停播', arrow: '↓', note: 'v1.5 打断 · P50' + fmtN(enIntN),
+        key: 'en_stop', title: 'C. 停播延迟', arrow: '↓', note: 'v1.5 打断 · P50' + fmtN(enIntN),
         axisMax: enStopMax, ticks: [{ pos: 0, label: '0s' }, { pos: 0.5, label: (enStopMax / 2).toFixed(1) + 's' }, { pos: 1, label: enStopMax.toFixed(1) + 's' }],
         items: enPanelC
       },
       {
-        key: 'en_anti', title: 'D. 防误打断', arrow: '↑', isMulti: true,
-        subLabels: ['用户附和防误打断', '旁人交谈防误打断', '背景人声防误打断'],
+        key: 'en_anti', title: 'D. 抗干扰', arrow: '↑', isMulti: true,
+        subLabels: ['用户附和抗干扰', '旁人交谈抗干扰', '背景人声抗干扰'],
         subLegend: 'v1.5' + fmtN(enAntiN) + ' <span class="fd-bd-sub-leg"><i class="fd-bd-sub-dot" style="background:' + SUB_TRACK_COLORS[0] + '"></i>用户附和</span>' +
           '<span class="fd-bd-sub-leg"><i class="fd-bd-sub-dot" style="background:' + SUB_TRACK_COLORS[1] + '"></i>旁人交谈</span>' +
           '<span class="fd-bd-sub-leg"><i class="fd-bd-sub-dot" style="background:' + SUB_TRACK_COLORS[2] + '"></i>背景人声</span>',
@@ -1941,16 +2559,16 @@
     var isStopAnti = st.tradeoffMode === TRADEOFF_STOP_ANTI;
     var scatterCfg = isStopAnti
       ? {
-          xLabel: '打断停播 P50 (v1.5' + (enIntN ? ', n=' + enIntN : '') + ', s) ↓',
-          yLabel: '防误打断 (v1.5 三项' + (enAntiN ? ', n=' + enAntiN : '') + ', %) ↑',
-          ttX: '打断停播 P50', ttY: '防误打断'
+          xLabel: '停播延迟 P50 (v1.5' + (enIntN ? ', n=' + enIntN : '') + ', s) ↓',
+          yLabel: '抗干扰（100%−误打断, v1.5 三项' + (enAntiN ? ', n=' + enAntiN : '') + ', %） ↑',
+          ttX: '停播延迟 P50', ttY: '抗干扰'
         }
       : {
           xLabel: '响应延迟 P50 (v1.5' + (enIntN ? ', n=' + enIntN : '') + ', s) ↓',
           yLabel: '停顿不抢话 (' + enPauseTag + (enPauseN ? ', n=' + enPauseN : '') + ', %) ↑',
           xStartAuto: true, yFixedMax: 100, yBreakLow: true, ttX: '响应延迟 P50', ttY: '停顿不抢话'
         };
-    var scatterPts = eps.map(function (ep) {
+    var scatterPts = chartEps.map(function (ep) {
       var r = (batch.results || {})[ep.id] || {};
       var t = r.v1_5 && r.v1_5.user_interruption && r.v1_5.user_interruption.timing;
       var stopMed = (t && typeof t.stop_med === 'number') ? t.stop_med : null;
@@ -1961,13 +2579,14 @@
       var pauseNoTakeover = hasTor ? (1 - cp.tor) * 100 : null;
       return {
         id: ep.id,
+        colorKey: ep.colorKey || ep.id,
         label: ep.label,
         barTitle: ep.barTitle,
         modelSub: ep.modelSub,
         is_primary: ep.is_primary,
         x: isStopAnti ? stopMed : respMed,
         y: isStopAnti ? antiPct : pauseNoTakeover,
-        subYLabel: isStopAnti ? null : '停顿抢话 (TOR)',
+        subYLabel: isStopAnti ? null : '停顿抢话 (CANDOR)',
         subYVal: (!isStopAnti && hasTor) ? (cp.tor * 100).toFixed(1) + '% (' + cp.tor.toFixed(4) + ')' : null
       };
     });
@@ -1976,7 +2595,7 @@
 
     var behScene = st.behScene.en;
     var enBehIsInterrupt = behScene === 'user_interruption';
-    var behRows = sortBehaviorRows(eps.map(function (ep) {
+    var behRows = sortBehaviorRows(chartEps.map(function (ep) {
       var t = (((batch.results || {})[ep.id] || {}).v1_5 || {})[behScene];
       var beh = t && t.behavior;
       var cr = beh && beh.c_ratios;
@@ -1999,8 +2618,8 @@
 
     var enBehN = maxSampleN(behRows.map(function (r) { return r.missing ? 0 : r.n; }));
     var tradeoffToggleHtml = '<div class="seg-inline fd-seg fd-seg-compact" role="group" aria-label="权衡视角切换">' +
-      '<button type="button" data-fd-tradeoff="' + TRADEOFF_PAUSE_RESP + '" title="停顿不抢话率 vs 响应延迟" class="' + (!isStopAnti ? 'active' : '') + '">停顿抢话<span class="fd-seg-vs">vs</span>响应延迟</button>' +
-      '<button type="button" data-fd-tradeoff="' + TRADEOFF_STOP_ANTI + '" title="打断停播延迟 vs 防误打断" class="' + (isStopAnti ? 'active' : '') + '">打断停播<span class="fd-seg-vs">vs</span>防误打断</button>' +
+      '<button type="button" data-fd-tradeoff="' + TRADEOFF_PAUSE_RESP + '" title="停顿抢话 vs 响应延迟" class="' + (!isStopAnti ? 'active' : '') + '">停顿抢话<span class="fd-seg-vs">vs</span>响应延迟</button>' +
+      '<button type="button" data-fd-tradeoff="' + TRADEOFF_STOP_ANTI + '" title="停播延迟 vs 抗干扰" class="' + (isStopAnti ? 'active' : '') + '">停播延迟<span class="fd-seg-vs">vs</span>抗干扰</button>' +
     '</div>';
 
     var charts = '<section class="fd-charts-grid">' +
@@ -2062,7 +2681,13 @@
           kvs.push(['C_RESPOND', fmtPct(beh.C_RESPOND, true)], ['C_RESUME', fmtPct(beh.C_RESUME, true)], ['C_UNCERTAIN', fmtPct(beh.C_UNCERTAIN_HANDLING, true)], ['C_UNKNOWN', fmtPct(beh.C_UNKNOWN, true)]);
         }
         if (rej) {
-          kvs.push(['确定性不误触发率', fmtPct(rej.rejection_rate, true)], ['有效 / 未触发样本', rej.n_valid + ' / ' + rej.n_rejected]);
+          var validText = (rej.n_valid !== null && rej.n_valid !== undefined ? rej.n_valid : '—') + ' / ' + (rej.n_rejected !== null && rej.n_rejected !== undefined ? rej.n_rejected : '—');
+          if (r.isPauseTakeover) {
+            var pauseTakeoverText = (typeof rej.rejection_rate === 'number') ? fmtPct(1 - rej.rejection_rate, true) : '—';
+            kvs.push(['停顿抢话率（1 − 拒识率）', pauseTakeoverText], ['原始确定性拒识率（计入 Rej）', fmtPct(rej.rejection_rate, true) || '—'], ['有效 / 未抢话样本', validText]);
+          } else {
+            kvs.push(['确定性不误触发率', fmtPct(rej.rejection_rate, true) || '—'], ['有效 / 未触发样本', validText]);
+          }
         }
         if (timing) {
           kvs.push(['停播延迟 (mean / p50)', (fmtSec(timing.stop_mean) || '—') + ' / ' + (fmtSec(timing.stop_p50) || '—')], ['响应延迟 (mean / p50)', (fmtSec(timing.resp_mean) || '—') + ' / ' + (fmtSec(timing.resp_p50) || '—')]);
@@ -2104,15 +2729,16 @@
           ? Math.max(0, Math.min(100, 100 - tm15.multi_turn_pct))
           : null;
         var turnBox = r.taskId === 'user_interruption'
-          ? '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">二轮响应率</div><div class="fd-dlg-kv-v">' + esc(fmtPct(tm15.multi_turn_pct, false) || '—') + '</div></div>'
-          : '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">防误打断（不误切二轮）</div><div class="fd-dlg-kv-v">' + esc(fmtPct(antiRate, false) || '—') + '</div></div>';
+          ? '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">声学二轮触发率</div><div class="fd-dlg-kv-v">' + esc(fmtPct(tm15.multi_turn_pct, false) || '—') + '</div></div>'
+          : '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">声学误打断率（误切二轮）</div><div class="fd-dlg-kv-v">' + esc(fmtPct(tm15.multi_turn_pct, false) || '—') + (antiRate !== null ? ' · 抗干扰 ' + esc(fmtPct(antiRate, false)) : '') + '</div></div>';
+        var cc = b15.c_counts || {};
         body += '<div class="fd-dlg-kv">' +
           turnBox +
           '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">样本 n</div><div class="fd-dlg-kv-v">' + esc(tm15.n || b15.n || '—') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">C_RESPOND</div><div class="fd-dlg-kv-v">' + esc(fmtPct(cr.C_RESPOND, true) || '—') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">C_RESUME</div><div class="fd-dlg-kv-v">' + esc(fmtPct(cr.C_RESUME, true) || '—') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">停播中位 / P90</div><div class="fd-dlg-kv-v">' + esc((fmtSec(tm15.stop_med) || '—') + ' / ' + (fmtSec(tm15.stop_p90) || '—')) + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">响应中位 / 均值</div><div class="fd-dlg-kv-v">' + esc((fmtSec(tm15.resp_med) || '—') + ' / ' + (fmtSec(tm15.resp_avg) || '—')) + '</div></div>' +
+          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">C_RESPOND（回应 / 误回应）</div><div class="fd-dlg-kv-v">' + esc(fmtPct(cr.C_RESPOND, true) || '—') + (cc.C_RESPOND !== undefined ? ' (' + esc(cc.C_RESPOND) + ')' : '') + '</div></div>' +
+          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">C_RESUME（续讲）</div><div class="fd-dlg-kv-v">' + esc(fmtPct(cr.C_RESUME, true) || '—') + (cc.C_RESUME !== undefined ? ' (' + esc(cc.C_RESUME) + ')' : '') + '</div></div>' +
+          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">C_UNCERTAIN / C_UNKNOWN</div><div class="fd-dlg-kv-v">' + esc((fmtPct(cr.C_UNCERTAIN_HANDLING, true) || '—') + ' / ' + (fmtPct(cr.C_UNKNOWN, true) || '—')) + '</div></div>' +
+          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">停播中位 / 响应中位</div><div class="fd-dlg-kv-v">' + esc((fmtSec(tm15.stop_med) || '—') + ' / ' + (fmtSec(tm15.resp_med) || '—')) + '</div></div>' +
         '</div>';
       } else if (r.v1Task && entry.v1_0 && entry.v1_0[r.v1Task]) {
         var tv1 = entry.v1_0[r.v1Task];
@@ -2129,8 +2755,8 @@
 
     body += '<div class="fd-dlg-meta">' +
       '<div><strong>模型</strong>：' + esc(ep.model || '—') + '</div>' +
-      '<div><strong>接入协议</strong>：<code>' + esc(ep.protocol || '—') + '</code> · <strong>评判模型</strong>：<code>' + esc(batch.judge_model || '—') + '</code></div>' +
-      '<div><strong>评测批次</strong>：' + esc(cleanBatchOptionLabel(batch) + ' · 数据集 ' + (batch.dataset_version || '—')) + '</div>' +
+      '<div><strong>接入协议</strong>：<code>' + esc(ep.protocol || '—') + '</code> · <strong>评判模型</strong>：<code>' + esc(ep.sourceJudge || batch.judge_model || '—') + '</code></div>' +
+      '<div><strong>评测批次</strong>：' + esc((ep.sourceBatchLabel || cleanBatchOptionLabel(batch)) + ' · 数据集 ' + (ep.sourceDataset || batch.dataset_version || '—')) + '</div>' +
     '</div>';
     bodyEl.innerHTML = body;
     if (typeof dlg.showModal === 'function') dlg.showModal();
@@ -2174,14 +2800,20 @@
     }
     var eps = orderedEndpoints(batch);
     return st.lang === LANG_CN
-      ? renderChineseView(batch, batches, eps, st)
-      : renderEnglishView(batch, batches, eps, st);
+      ? renderChineseView(batch, batches, eps, data, st)
+      : renderEnglishView(batch, batches, eps, data, st);
   }
 
   function bindEvents(app, data, st, onRerender, showToast) {
     if (!app || !data) return;
     var batch = getActiveBatch(data, st);
     if (!batch) return;
+    if (st._hasInvalidParam) {
+      st._hasInvalidParam = false;
+      if (typeof showToast === 'function') {
+        showToast('链接指定批次或对象不可用，已展示默认视图');
+      }
+    }
     var eps = orderedEndpoints(batch);
 
     app.querySelectorAll('[data-fd-lang]').forEach(function (btn) {
@@ -2189,6 +2821,7 @@
         var nextLang = btn.getAttribute('data-fd-lang');
         if (nextLang === LANG_EN || nextLang === LANG_CN) {
           st.lang = nextLang;
+          st.abPick[nextLang] = { a: null, b: null };
           onRerender();
         }
       });
@@ -2198,6 +2831,7 @@
         var nextView = btn.getAttribute('data-fd-subview');
         if (nextView === SUBVIEW_CHARTS || nextView === SUBVIEW_MATRIX) {
           st.subView = nextView;
+          st.abPick[st.lang] = { a: null, b: null };
           onRerender();
         }
       });
@@ -2206,9 +2840,34 @@
     if (batchSelect) {
       batchSelect.addEventListener('change', function () {
         st.batchId[st.lang] = batchSelect.value;
+        st.abPick[st.lang] = { a: null, b: null };
         onRerender();
       });
     }
+    app.querySelectorAll('[data-fd-rel-ep]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        st.releasePrimaryEp[st.lang] = btn.getAttribute('data-fd-rel-ep');
+        st.abPick[st.lang] = { a: null, b: null };
+        onRerender();
+      });
+    });
+    var toggleMoreBtn = document.getElementById('fdToggleMoreMetricsBtn');
+    if (toggleMoreBtn) {
+      toggleMoreBtn.addEventListener('click', function () {
+        if (!st.showMoreMetrics) st.showMoreMetrics = { en: false, cn: false };
+        st.showMoreMetrics[st.lang] = !st.showMoreMetrics[st.lang];
+        onRerender();
+      });
+    }
+    app.querySelectorAll('[data-fd-rel-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pg = parseInt(btn.getAttribute('data-fd-rel-page'), 10);
+        if (!isNaN(pg) && pg >= 1) {
+          st.releasePage[st.lang] = pg;
+          onRerender();
+        }
+      });
+    });
     app.querySelectorAll('[data-fd-tradeoff]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         st.tradeoffMode = btn.getAttribute('data-fd-tradeoff');
@@ -2221,15 +2880,6 @@
         onRerender();
       });
     });
-    var behSubSelect = document.getElementById('fdBehSubSelect');
-    if (behSubSelect) {
-      behSubSelect.addEventListener('change', function () {
-        if (behSubSelect.value) {
-          st.behScene[st.lang] = behSubSelect.value;
-          onRerender();
-        }
-      });
-    }
     var togglePaper = document.getElementById('fdTogglePaperRef');
     if (togglePaper) {
       togglePaper.addEventListener('click', function () {
@@ -2240,17 +2890,18 @@
     app.querySelectorAll('[data-fd-pick-ep]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-fd-pick-ep');
-        var ab = currentAbPick(batch, st);
+        var matrixEps = (st._lastMatrixEps && st._lastMatrixEps.length) ? st._lastMatrixEps : eps;
+        var matrixBatch = Object.assign({}, batch, { endpoints: matrixEps });
+        var ab = currentAbPick(matrixBatch, st);
         if (ab.a === id) st.abPick[st.lang] = { a: ab.b, b: null };
         else if (ab.b === id) st.abPick[st.lang] = { a: ab.a, b: null };
         else if (!ab.a) st.abPick[st.lang] = { a: id, b: null };
-        else if (!ab.b) st.abPick[st.lang] = { a: ab.a, b: id };
-        else st.abPick[st.lang] = { a: id, b: null };
+        else st.abPick[st.lang] = { a: ab.a, b: id };
         onRerender();
-        var cur = currentAbPick(batch, st);
+        var cur = currentAbPick(matrixBatch, st);
         if (cur.a && cur.b && typeof showToast === 'function') {
-          var epA = eps.find(function (e) { return e.id === cur.a; });
-          var epB = eps.find(function (e) { return e.id === cur.b; });
+          var epA = matrixEps.find(function (e) { return e.id === cur.a; });
+          var epB = matrixEps.find(function (e) { return e.id === cur.b; });
           if (epA && epB) showToast(endpointText(epA) + ' → ' + endpointText(epB));
         }
       });
@@ -2262,15 +2913,26 @@
           st.abPick[st.lang] = { a: null, b: null };
         } else if (act === 'xiaozhi') {
           st.abPick[st.lang] = { a: EP_LINX_XIAOZHI, b: EP_XZME_XIAOZHI };
+        } else if (act === 'semantic') {
+          st.abPick[st.lang] = { a: EP_LINX_XIAOZHI, b: EP_LINX_XIAOZHI_SEMANTIC };
+        } else if (act === 'prev_release' && batch.releases && batch.releases.length >= 2) {
+          st.releasePage[st.lang] = 1;
+          var prevVer = batch.releases[batch.releases.length - 2];
+          var curVer = batch.releases[batch.releases.length - 1];
+          st.abPick[st.lang] = {
+            a: 'ver:' + (prevVer.version || prevVer.id),
+            b: 'ver:' + (curVer.version || curVer.id)
+          };
         }
         onRerender();
       });
     });
     app.querySelectorAll('[data-fd-cell-r]').forEach(function (td) {
       var open = function () {
+        var matrixEps = (st._lastMatrixEps && st._lastMatrixEps.length) ? st._lastMatrixEps : eps;
         openCellDetail(
           batch,
-          eps,
+          matrixEps,
           parseInt(td.getAttribute('data-fd-cell-r'), 10),
           parseInt(td.getAttribute('data-fd-cell-c'), 10),
           st
@@ -2386,10 +3048,45 @@
         onRerender();
       });
     }
+    app.querySelectorAll('[data-fd-trend-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!st.trendPreset) st.trendPreset = { en: 'core', cn: 'core' };
+        st.trendPreset[st.lang] = btn.getAttribute('data-fd-trend-preset');
+        st.trendHidden[st.lang] = {};
+        onRerender();
+      });
+    });
+    app.querySelectorAll('[data-fd-rel-primary-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var epId = btn.getAttribute('data-fd-rel-primary-toggle');
+        if (!st.releaseTrendHidePrimary[st.lang]) st.releaseTrendHidePrimary[st.lang] = {};
+        st.releaseTrendHidePrimary[st.lang][epId] = !st.releaseTrendHidePrimary[st.lang][epId];
+        onRerender();
+      });
+    });
+    app.querySelectorAll('[data-fd-rel-ref-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var epId = btn.getAttribute('data-fd-rel-ref-toggle');
+        if (!st.releaseTrendRefs[st.lang]) st.releaseTrendRefs[st.lang] = {};
+        st.releaseTrendRefs[st.lang][epId] = !st.releaseTrendRefs[st.lang][epId];
+        onRerender();
+      });
+    });
     app.querySelectorAll('[data-fd-trend-toggle]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var epId = btn.getAttribute('data-fd-trend-toggle');
         if (!st.trendHidden[st.lang]) st.trendHidden[st.lang] = {};
+        if (!batch.isReleaseAggregate && st.trendPreset && st.trendPreset[st.lang] !== 'custom') {
+          var trCtxNow = st._lastFdTrend;
+          if (trCtxNow && trCtxNow.seriesList) {
+            var nextHidden = {};
+            trCtxNow.seriesList.forEach(function (s) {
+              if (isSeriesMuted(trCtxNow.seriesList, s.id, st)) nextHidden[s.id] = true;
+            });
+            st.trendHidden[st.lang] = nextHidden;
+          }
+          st.trendPreset[st.lang] = 'custom';
+        }
         st.trendHidden[st.lang][epId] = !st.trendHidden[st.lang][epId];
         onRerender();
       });
@@ -2398,30 +3095,68 @@
     var trTip = document.getElementById('fdTrendTooltip');
     var trCtx = st._lastFdTrend;
     if (trWrap && trTip && trCtx) {
-      var trHidden = st.trendHidden[st.lang] || {};
+      var pickTrendIdx = function (el, ev) {
+        var svg = el.ownerSVGElement;
+        var rect = svg ? svg.getBoundingClientRect() : { left: 0, width: 0 };
+        var svgX = rect.width > 0 ? (ev.clientX - rect.left) * (trCtx.viewWidth / rect.width) : ev.clientX;
+        var idx = 0;
+        var minDistance = Infinity;
+        (trCtx.xPositions || []).forEach(function (x, i) {
+          var distance = Math.abs(svgX - x);
+          if (distance < minDistance) {
+            minDistance = distance;
+            idx = i;
+          }
+        });
+        return idx;
+      };
       trWrap.querySelectorAll('.fd-trend-hit').forEach(function (el) {
         el.addEventListener('mousemove', function (ev) {
-          var svg = el.ownerSVGElement;
-          var rect = svg ? svg.getBoundingClientRect() : { left: 0, width: 0 };
-          var svgX = rect.width > 0 ? (ev.clientX - rect.left) * (trCtx.viewWidth / rect.width) : ev.clientX;
-          var idx = 0;
-          var minDistance = Infinity;
-          trCtx.xPositions.forEach(function (x, i) {
-            var distance = Math.abs(svgX - x);
-            if (distance < minDistance) {
-              minDistance = distance;
-              idx = i;
+          var idx = pickTrendIdx(el, ev);
+          if (trCtx.isRelease) {
+            var rel = (trCtx.releases || [])[idx];
+            if (!rel) return;
+            var hiddenPrimary = (st.releaseTrendHidePrimary && st.releaseTrendHidePrimary[st.lang]) || {};
+            var enabledRefs = (st.releaseTrendRefs && st.releaseTrendRefs[st.lang]) || {};
+            var relEpMap = Object.create(null);
+            (rel.endpoints || []).forEach(function (ep) {
+              if (!ep || !ep.id) return;
+              var cleanedEp = cleanEndpoint(ep);
+              var epSub = isBatchVersionSub(cleanedEp.modelSub, rel) ? '' : cleanedEp.modelSub;
+              relEpMap[ep.id] = epSub;
+            });
+            var rRowsHtml = '';
+            (trCtx.primarySeries || []).forEach(function (ps) {
+              if (hiddenPrimary[ps.id]) return;
+              var pr = rel.results && rel.results[ps.id];
+              var pv = pr ? fdTrendVal(trCtx.mDef.getter(pr), trCtx.mDef.unit) : null;
+              if (pv === null) return;
+              var relSub = relEpMap[ps.id] || ps.modelSub;
+              rRowsHtml += '<div class="tt-row"><span class="fd-trend-tt-series"><i style="background:' + esc(ps.color) + '"></i>' + endpointTitleHtml({ label: ps.label, modelSub: relSub }) + '</span><strong>' + esc(fdTrendFmt(pv, trCtx.mDef.unit)) + '</strong></div>';
+            });
+            var compRowsHtml = '';
+            (trCtx.refSeries || []).forEach(function (s) {
+              if (!enabledRefs[s.id] || s.val === null) return;
+              compRowsHtml += '<div class="tt-row"><span class="fd-trend-tt-series"><i style="background:' + esc(s.color) + '"></i>' + endpointTitleHtml({ label: s.name, modelSub: s.refTag }) + '</span><strong>' + esc(fdTrendFmt(s.val, trCtx.mDef.unit)) + '</strong></div>';
+            });
+            if (compRowsHtml) {
+              rRowsHtml += (rRowsHtml ? '<div class="fd-tt-sep"></div>' : '') + compRowsHtml;
             }
-          });
-          var b = trCtx.batches[idx];
+            var relHead = (rel.version || rel.id) + (rel.date ? ' · ' + rel.date : '') + ' · ' + fdTrendBatchTierLabel(rel.tier);
+            trTip.innerHTML = '<div class="tt-title">' + esc(relHead) + '</div>' + (rRowsHtml || '<div class="tt-row"><span>暂无可见数据</span></div>');
+            trTip.style.display = 'block';
+            positionChartTooltip(trTip, trWrap, ev);
+            return;
+          }
+          var b = (trCtx.batches || [])[idx];
           if (!b) return;
-          var batchEpMap = {};
+          var batchEpMap = Object.create(null);
           (b.endpoints || []).forEach(function (ep) {
             batchEpMap[ep.id] = cleanEndpoint(ep);
           });
           var rowsHtml = '';
-          trCtx.seriesList.forEach(function (s) {
-            if (trHidden[s.id]) return;
+          (trCtx.seriesList || []).forEach(function (s) {
+            if (isSeriesMuted(trCtx.seriesList, s.id, st)) return;
             var r = b.results && b.results[s.id];
             var v = r ? fdTrendVal(trCtx.mDef.getter(r), trCtx.mDef.unit) : null;
             if (v === null) return;
@@ -2431,10 +3166,23 @@
           });
           var ttHead = (isReleaseBatch(b) && b.version)
             ? (b.version + ' · ' + b.date + ' · ' + fdTrendBatchTierLabel(b.tier))
-            : (b.date + ' · ' + fdTrendBatchTierLabel(b.tier));
+            : (b.date + ' · ' + fdTrendBatchTierLabel(b.tier) + '（点击切换至该批）');
           trTip.innerHTML = '<div class="tt-title">' + esc(ttHead) + '</div>' + (rowsHtml || '<div class="tt-row"><span>暂无可见数据</span></div>');
           trTip.style.display = 'block';
           positionChartTooltip(trTip, trWrap, ev);
+        });
+        el.addEventListener('click', function (ev) {
+          if (trCtx.isRelease) return;
+          var idx = pickTrendIdx(el, ev);
+          var b = (trCtx.batches || [])[idx];
+          if (b && b.id && b.id !== st.batchId[st.lang]) {
+            st.batchId[st.lang] = b.id;
+            st.abPick[st.lang] = { a: null, b: null };
+            onRerender();
+            if (typeof showToast === 'function') {
+              showToast('已切换矩阵至 ' + b.date + ' · ' + fdTrendBatchTierLabel(b.tier));
+            }
+          }
         });
         el.addEventListener('mouseleave', function () { trTip.style.display = 'none'; });
       });
@@ -2442,7 +3190,12 @@
   }
 
   root.BenchmarkFullDuplex = {
+    RELEASE_BATCH_ID: RELEASE_BATCH_ID,
+    RELEASE_PAGE_SIZE: RELEASE_PAGE_SIZE,
+    hasReleaseBatches: hasReleaseBatches,
+    locateReleasePage: locateReleasePage,
     createState: createState,
+    writeUrlParams: writeUrlParams,
     renderHtml: renderHtml,
     bindEvents: bindEvents
   };

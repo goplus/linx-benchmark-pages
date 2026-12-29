@@ -13,12 +13,17 @@
     <div class="top-bar-left">
       <h1 class="brand-title" id="brandTitle">linx-benchmark</h1>
       <nav class="site-nav" aria-label="视图切换">
-        <button type="button" class="nav-tab" data-tab="full_duplex">全双工基准</button>
-        <span class="nav-divider" aria-hidden="true"></span>
         <button type="button" class="nav-tab active" data-tab="xiaozhi" aria-current="page">Xiaozhi</button>
         <button type="button" class="nav-tab" data-tab="realtime">Realtime</button>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <button type="button" class="nav-tab" data-tab="full_duplex">全双工基准</button>
+        <span class="nav-divider" aria-hidden="true"></span>
         <button type="button" class="nav-tab" data-tab="overview">版本总览</button>
       </nav>
+    </div>
+    <div class="top-bar-right">
+      <button type="button" class="top-tool-btn" id="openGuideBtn">指标说明</button>
+      <button type="button" class="top-tool-btn" id="copyLinkBtn">复制链接</button>
     </div>
   </div>
 
@@ -46,6 +51,37 @@
   <div class="dlg-body" id="dlgBody"></div>
   <div class="dlg-foot" id="dlgFoot" hidden>
     <a class="btn-primary" id="dlgEbenchLink" href="#" target="_blank" rel="noopener">完整报告 ↗</a>
+  </div>
+</dialog>
+
+<dialog class="guide-dialog" id="guideDialog" aria-labelledby="guideTitle">
+  <div class="dlg-head">
+    <h3 id="guideTitle">指标说明</h3>
+    <button type="button" class="dlg-close" id="guideClose" aria-label="关闭" title="关闭">×</button>
+  </div>
+  <div class="dlg-body">
+    <div class="guide-list">
+      <div class="guide-item">
+        <h4>E2E（端到端首音）vs TTFA（首音频延迟）</h4>
+        <p><strong>端到端首音（E2E）</strong>从用户说完起算至客户端收到首帧有效音频，涵盖判停与生成全链路；<strong>TTFA</strong> 从服务端判定说完起算，专注模型与合成耗时。</p>
+      </div>
+      <div class="guide-item">
+        <h4>首次响应延迟 / 响应延迟 / 停播延迟（均越低越好 ↓）</h4>
+        <p><strong>首次响应延迟</strong>衡量正常说完后模型首轮开口速度；<strong>响应延迟</strong>衡量用户主动打断后模型输出新回复的速度；<strong>停播延迟</strong>衡量用户打断后模型停止旧播报的速度。</p>
+      </div>
+      <div class="guide-item">
+        <h4>停顿抢话率 ↓ 与主动打断 · 回应率 ↑</h4>
+        <p><strong>停顿抢话率</strong>越低说明越能等用户把话说完（英文取 CANDOR TOR，中文由 <code>1 − 拒识率</code> 换算）；<strong>主动打断 · 回应率</strong>衡量用户打断后模型切入新话题回应的比例（<code>C_RESPOND</code>）。</p>
+      </div>
+      <div class="guide-item">
+        <h4>误打断率（EN）、续讲率（CN）与缺失（—）</h4>
+        <p>英文抗干扰核心行展示声学<strong>误打断率（↓）</strong>（误切入二轮的比例；图表总览中的「抗干扰 ↑」按 100% − 误打断率 换算），单元格弹窗与趋势图另提供 LLM Judge <strong>误回应率（C_RESPOND ↓）</strong>。缺少证据或未采集的指标统一展示为 <code>—</code>，不以 <code>0</code> 替代、不参与着色。</p>
+      </div>
+    </div>
+  </div>
+  <div class="guide-foot">
+    <span>完整统计口径见仓库方法说明</span>
+    <a href="https://github.com/qbox/linx-benchmark/blob/main/docs/design/benchmark/benchmark-methodology.md" target="_blank" rel="noopener">查看方法文档 ↗</a>
   </div>
 </dialog>
 

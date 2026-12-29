@@ -115,6 +115,31 @@ code {
   gap: 14px;
   flex-wrap: wrap;
 }
+.top-bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.top-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.top-tool-btn:hover {
+  border-color: var(--p-border);
+  background: var(--p-soft);
+  color: var(--p-ink);
+}
 .brand-title {
   margin: 0;
   font-size: 18px;
@@ -787,7 +812,7 @@ thead th.col-competitor, td.col-competitor-neutral { background: #F7FAFE; }
    ========================================================================== */
 .protocol-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   padding: 16px 18px;
 }
@@ -815,8 +840,23 @@ thead th.col-competitor, td.col-competitor-neutral { background: #F7FAFE; }
 }
 .kpi-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+.overview-empty-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 112px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--soft);
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
 }
 .kpi-box {
   background: var(--soft);
@@ -1663,11 +1703,153 @@ dialog.detail-dialog::backdrop { background: rgba(40, 36, 45, 0.35); }
   height: 2px;
 }
 
+.guide-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 36px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 0;
+  box-shadow: 0 22px 54px rgba(16, 35, 63, 0.24);
+  color: var(--ink);
+}
+.guide-dialog::backdrop { background: rgba(16, 35, 63, 0.35); }
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.guide-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.guide-item h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.guide-item p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.55;
+}
+.guide-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  background: #F9FBFE;
+  font-size: 12px;
+}
+
+/* Full-duplex release aggregate, two-tier matrix, trend presets & notice bar */
+.fd-environment-bar.has-primary-obj {
+  grid-template-columns: minmax(110px, 0.72fr) minmax(150px, 0.92fr) minmax(220px, 1.45fr) minmax(210px, 1.25fr) minmax(195px, 1.15fr);
+}
+.fd-col-ref-start {
+  border-left: 2px solid var(--line-strong) !important;
+}
+.fd-more-divider-row td {
+  padding: 0 !important;
+  height: auto !important;
+  background: #F6F9FD !important;
+  border-top: 1px solid var(--line-strong) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.fd-more-divider-btn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fd-more-divider-btn:hover {
+  background: #EDF3FB;
+  color: var(--p-ink);
+}
+.fd-more-divider-label {
+  position: sticky;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  white-space: nowrap;
+}
+.fd-more-divider-arrow {
+  font-size: 11px;
+  color: var(--muted);
+}
+.fd-rel-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+.fd-rel-pager .tool-btn {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+.fd-trend-preset-bar {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+}
+.fd-preset-btn {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.fd-preset-btn:hover { border-color: var(--p-border); color: var(--p-ink); }
+.fd-preset-btn.active { background: var(--p); border-color: var(--p); color: #FFFFFF; }
+.fd-notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 600;
+}
+.fd-tt-sep {
+  margin: 5px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
 /* ==========================================================================
    10. Responsive Breakpoints
    ========================================================================== */
+@media (max-width: 1280px) {
+  .protocol-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1120px) {
-  .environment-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .environment-bar,
+  .fd-environment-bar.has-primary-obj { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .environment-bar > div { border-bottom: 1px solid var(--line); }
   .environment-bar > div:nth-child(2n) { border-right: 0; }
   .environment-bar > div:nth-last-child(-n+2) { border-bottom: 0; }
@@ -1677,12 +1859,13 @@ dialog.detail-dialog::backdrop { background: rgba(40, 36, 45, 0.35); }
   .fd-bd-grid .fd-bd-panel:last-child { border-bottom: 0; }
   .fd-charts-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 1020px) {
+@media (max-width: 860px) {
   .protocol-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
   :root { --page-px: 14px; }
-  .environment-bar { grid-template-columns: 1fr; }
+  .environment-bar,
+  .fd-environment-bar.has-primary-obj { grid-template-columns: 1fr; }
   .environment-bar > div { border-right: 0; border-bottom: 1px solid var(--line); }
   .environment-bar > div:last-child { border-bottom: 0; }
   .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }

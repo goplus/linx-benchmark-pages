@@ -525,17 +525,26 @@
       var qs = new URLSearchParams(window.location.search);
       var qTab = qs.get('tab');
       var hasExplicitTab = qTab === 'xiaozhi' || qTab === 'realtime' || qTab === 'overview' || qTab === TAB_FULL_DUPLEX;
+      var hadInvalidParam = false;
+      if (qTab && !hasExplicitTab) hadInvalidParam = true;
       if (hasExplicitTab) state.tab = qTab;
       if (state.tab !== TAB_FULL_DUPLEX) {
         var qView = qs.get('view');
         if (qView === VIEW_DAILY || qView === VIEW_RELEASE) state.view = qView;
+        else if (qView) hadInvalidParam = true;
+      } else {
+        var qFdLang = qs.get('lang');
+        if (qFdLang && qFdLang !== 'en' && qFdLang !== 'cn') hadInvalidParam = true;
+        var qFdView = qs.get('view');
+        if (qFdView && qFdView !== 'matrix' && qFdView !== 'charts') hadInvalidParam = true;
       }
       var qSlot = qs.get('slot');
       if (qSlot === SLOT_ALL || qSlot === SLOT_OFF_PEAK || qSlot === SLOT_PEAK) state.slotFilter = qSlot;
+      else if (qSlot) hadInvalidParam = true;
       var qDays = parseInt(qs.get('days'), 10);
       if (qDays === 7 || qDays === 14 || qDays === 30) state.dailyDays = qDays;
       var qVer = qs.get('ver');
-      if (qVer) {
+      if (qVer && state.tab !== TAB_FULL_DUPLEX) {
         var matchedProtos = [];
         PROTOCOL_ORDER.forEach(function (proto) {
           var list = getProtocolReleases(proto);
@@ -545,6 +554,9 @@
             state.ab[proto] = idx > 0 ? [idx - 1, idx] : [idx, list.length > 1 ? 1 : null];
           }
         });
+        if (!matchedProtos.length) {
+          hadInvalidParam = true;
+        }
         if (!hasExplicitTab && matchedProtos.length > 0) {
           var inCurrent = matchedProtos.some(function (m) { return m.proto === state.tab; });
           if (!inCurrent) state.tab = matchedProtos[0].proto;
@@ -554,7 +566,101 @@
           state.page = Math.floor((activeMatch.total - 1 - activeMatch.idx) / state.pageSize) + 1;
         }
       }
+      var qAb = qs.get('ab');
+      if (qAb && state.tab !== TAB_FULL_DUPLEX) {
+        if (qAb === 'latest') {
+          PROTOCOL_ORDER.forEach(function (proto) {
+            var list = getProtocolReleases(proto);
+            if (list.length >= 2) state.ab[proto] = [list.length - 2, list.length - 1];
+          });
+        } else if (qAb.indexOf(',') > 0) {
+          var abParts = qAb.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          var matchedAb = false;
+          if (abParts.length === 2 && abParts[0] !== abParts[1]) {
+            var targetProtos = (state.tab === 'xiaozhi' || state.tab === 'realtime') ? [state.tab] : PROTOCOL_ORDER;
+            targetProtos.forEach(function (proto) {
+              var list = getProtocolReleases(proto);
+              var idxA = list.findIndex(function (r) { return r.version === abParts[0]; });
+              var idxB = list.findIndex(function (r) { return r.version === abParts[1]; });
+              if (idxA >= 0 && idxB >= 0) {
+                state.ab[proto] = [idxA, idxB];
+                if (proto === state.tab && state.pageSize > 0) {
+                  state.page = Math.floor((list.length - 1 - idxB) / state.pageSize) + 1;
+                }
+                matchedAb = true;
+              }
+            });
+          }
+          if (!matchedAb) hadInvalidParam = true;
+        } else {
+          hadInvalidParam = true;
+        }
+      }
+      if (hadInvalidParam) {
+        showToast('链接指定视图不可用，已展示默认视图');
+      }
     } catch (e) {}
+  }
+
+  function syncUrlParams() {
+    try {
+      if (typeof window === 'undefined' || !window.history || !window.history.replaceState || !window.location) return;
+      var u = new URL(window.location.href);
+      u.searchParams.set('tab', state.tab);
+      if (state.tab === TAB_FULL_DUPLEX) {
+        u.searchParams.delete('slot');
+        u.searchParams.delete('days');
+        u.searchParams.delete('ab');
+        if (fullDuplexApi && fullDuplexState && typeof fullDuplexApi.writeUrlParams === 'function') {
+          fullDuplexApi.writeUrlParams(u, fullDuplexState);
+        }
+      } else {
+        u.searchParams.delete('lang');
+        u.searchParams.delete('batch');
+        u.searchParams.delete('ep');
+        u.searchParams.delete('tier');
+        u.searchParams.delete('ver');
+        if (state.tab === 'overview') {
+          u.searchParams.delete('view');
+          u.searchParams.delete('slot');
+          u.searchParams.delete('days');
+          u.searchParams.delete('ab');
+        } else {
+          u.searchParams.set('view', state.view);
+          if (state.view === VIEW_DAILY) {
+            if (state.slotFilter && state.slotFilter !== SLOT_ALL) u.searchParams.set('slot', state.slotFilter);
+            else u.searchParams.delete('slot');
+            if (state.dailyDays && state.dailyDays !== DEFAULT_DAILY_DAYS) u.searchParams.set('days', String(state.dailyDays));
+            else u.searchParams.delete('days');
+            u.searchParams.delete('ab');
+          } else {
+            u.searchParams.delete('slot');
+            u.searchParams.delete('days');
+            var rels = getProtocolReleases(state.tab);
+            var curAb = state.ab[state.tab];
+            if (curAb && curAb[0] !== null && curAb[1] !== null && rels[curAb[0]] && rels[curAb[1]]) {
+              if (rels.length >= 2 && curAb[0] === rels.length - 2 && curAb[1] === rels.length - 1) {
+                u.searchParams.set('ab', 'latest');
+                u.searchParams.delete('ver');
+              } else if (curAb[1] === curAb[0] + 1) {
+                u.searchParams.set('ver', rels[curAb[1]].version);
+                u.searchParams.delete('ab');
+              } else {
+                u.searchParams.set('ab', rels[curAb[0]].version + ',' + rels[curAb[1]].version);
+                u.searchParams.delete('ver');
+              }
+            } else {
+              u.searchParams.delete('ab');
+              u.searchParams.delete('ver');
+            }
+          }
+        }
+      }
+      var nextHref = u.toString();
+      if (nextHref !== window.location.href) {
+        window.history.replaceState(null, '', nextHref);
+      }
+    } catch (e) { /* ignore sandbox/file:// restrictions */ }
   }
 
   function renderEmptyState(title, desc) {
@@ -588,6 +694,7 @@
       '<div class="protocol-grid">' +
         renderOverviewCard('xiaozhi', 'Xiaozhi', latest) +
         renderOverviewCard('realtime', 'Realtime', latest) +
+        renderFullDuplexOverviewCard(latest) +
       '</div>' +
     '</section>';
 
@@ -658,6 +765,104 @@
     }
     html += '</tbody></table></div></section>';
     return html;
+  }
+
+  function renderFullDuplexOverviewCard(latest) {
+    var rels = (fullDuplexDataset && fullDuplexDataset.release_suites && Array.isArray(fullDuplexDataset.release_suites.cn))
+      ? fullDuplexDataset.release_suites.cn
+      : [];
+    var curIdx = -1;
+    if (latest && latest.version && rels.length) {
+      curIdx = rels.findIndex(function (r) { return r && r.version === latest.version; });
+    }
+    var curRel = curIdx >= 0 ? rels[curIdx] : null;
+    var prevRel = curIdx > 0 ? rels[curIdx - 1] : null;
+    var curRes = curRel && curRel.results ? (curRel.results['linxd-xiaozhi-ws'] || null) : null;
+    if (!curRel || !curRes) {
+      var emptyMsg = fullDuplexLoadState === 'loading'
+        ? '正在加载全双工发版摘要…'
+        : '本版本全双工发版触发尚未回传，不影响其他卡片展示';
+      return '<div class="protocol-card">' +
+        '<div class="protocol-card-head">' +
+          '<div class="protocol-name">全双工基准（中文 · smoke）</div>' +
+          '<span class="pill pill-neutral">灵矽 Xiaozhi</span>' +
+        '</div>' +
+        '<div class="overview-empty-card">' +
+          '<strong>' + (fullDuplexLoadState === 'loading' ? '加载中…' : '暂无本版数据') + '</strong>' +
+          '<span>' + esc(emptyMsg) + '</span>' +
+        '</div>' +
+        '<div class="protocol-card-foot">' +
+          '<code class="mono">—</code>' +
+          '<div class="result-links"><button type="button" class="tool-btn" style="height:26px;padding:0 9px" data-jump-fd="cn">前往全双工基准 →</button></div>' +
+        '</div>' +
+      '</div>';
+    }
+    var prevRes = prevRel && prevRel.results ? (prevRel.results['linxd-xiaozhi-ws'] || null) : null;
+    var relTier = curRel.tier || 'smoke';
+    var relTierLabel = relTier === 'all' ? 'full' : relTier;
+    var cnManual = (fullDuplexDataset && fullDuplexDataset.suites && Array.isArray(fullDuplexDataset.suites.cn))
+      ? fullDuplexDataset.suites.cn.slice().sort(function (a, b) {
+          return String((b && b.date) || '').localeCompare(String((a && a.date) || ''));
+        })
+      : [];
+    var compBatch = cnManual.find(function (b) { return b && b.tier === relTier && b.results && b.results['xzme-xiaozhi-ws']; }) ||
+      cnManual.find(function (b) { return b && b.results && b.results['xzme-xiaozhi-ws']; }) || null;
+    var compRes = compBatch ? compBatch.results['xzme-xiaozhi-ws'] : null;
+
+    function fmtFdVal(val, unit) {
+      if (val === null || val === undefined || isNaN(val)) return '—';
+      if (unit === 's') return Number(val).toFixed(3) + ' s';
+      return Number(val).toFixed(1) + '%';
+    }
+    function fmtFdDelta(curV, prevV, dir, unit) {
+      if (curV === null || curV === undefined || prevV === null || prevV === undefined || isNaN(curV) || isNaN(prevV)) {
+        return { text: '—', cls: 'delta-flat' };
+      }
+      var diff = curV - prevV;
+      var eps = unit === 's' ? 0.015 : 0.5;
+      if (Math.abs(diff) < eps) return { text: '持平', cls: 'delta-flat' };
+      var better = dir === 'higher' ? diff > 0 : diff < 0;
+      var sign = diff > 0 ? '+' : '';
+      var txt = unit === 's' ? (sign + diff.toFixed(3) + ' s') : (sign + diff.toFixed(1) + ' pp');
+      return { text: txt, cls: better ? 'delta-good' : 'delta-bad' };
+    }
+    function getPauseTakeover(res) {
+      var rej = res && res.tasks && res.tasks.pause && res.tasks.pause.rejection;
+      return (rej && typeof rej.rejection_rate === 'number') ? (1 - rej.rejection_rate) * 100 : null;
+    }
+
+    var kpiSpecs = [
+      { label: '首次响应延迟', dir: 'lower', unit: 's', get: function (r) { return r && r.summary ? r.summary.first_response_delay_mean : null; } },
+      { label: '停播延迟', dir: 'lower', unit: 's', get: function (r) { return r && r.summary ? r.summary.stop_latency_mean : null; } },
+      { label: '停顿抢话率', dir: 'lower', unit: 'pct', get: getPauseTakeover },
+      { label: '主动打断 · 回应率', dir: 'higher', unit: 'pct', get: function (r) { return r && r.summary ? r.summary.int_score : null; } }
+    ];
+    var kpisHtml = kpiSpecs.map(function (k) {
+      var cv = k.get(curRes);
+      var pv = prevRes ? k.get(prevRes) : null;
+      var d = fmtFdDelta(cv, pv, k.dir, k.unit);
+      var compV = compRes ? k.get(compRes) : null;
+      return '<div class="kpi-box">' +
+        '<div class="kpi-label">' + esc(k.label) + '</div>' +
+        '<div class="kpi-value">' + esc(fmtFdVal(cv, k.unit)) + '</div>' +
+        '<div class="kpi-sub"><span class="' + d.cls + '">' + esc(d.text) + '</span></div>' +
+        (compRes ? '<div class="kpi-sub">小智官方 ' + esc(fmtFdVal(compV, k.unit)) + '</div>' : '') +
+      '</div>';
+    }).join('');
+
+    return '<div class="protocol-card">' +
+      '<div class="protocol-card-head">' +
+        '<div class="protocol-name">全双工基准（中文 · ' + esc(relTierLabel) + '）</div>' +
+        '<span class="pill pill-neutral">灵矽 Xiaozhi</span>' +
+      '</div>' +
+      '<div class="kpi-strip">' + kpisHtml + '</div>' +
+      '<div class="protocol-card-foot">' +
+        '<code class="mono">' + esc(curRel.version + ' · ' + relTierLabel) + '</code>' +
+        '<div class="result-links">' +
+          '<button type="button" class="tool-btn" style="height:26px;padding:0 9px" data-jump-fd="cn" data-jump-fd-ver="' + esc(curRel.version || '') + '" data-jump-fd-ep="linxd-xiaozhi-ws">矩阵 →</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
   }
 
   function renderOverviewCard(proto, title, targetRelease) {
@@ -1266,7 +1471,7 @@
 
     html += '<section class="card">' +
       '<div class="card-heading">' +
-        '<div><p class="eyebrow">Table 1 · Daily Slots</p><h2>关键指标</h2></div>' +
+        '<div><p class="eyebrow">Table 1</p><h2>关键指标</h2></div>' +
         '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
       '</div>' +
       matrixNoteHtml +
@@ -2084,6 +2289,7 @@
       } else {
         app.innerHTML = renderEmptyState('暂无全双工基准数据', '未加载全双工前端模块（full_duplex.js）。');
       }
+      syncUrlParams();
       return;
     }
 
@@ -2097,9 +2303,14 @@
     }
 
     syncBrandTitle();
-    if (state.tab === 'overview') app.innerHTML = renderOverview();
-    else app.innerHTML = renderEvolution(state.tab);
+    if (state.tab === 'overview') {
+      if (fullDuplexLoadState === 'idle') ensureFullDuplexDataset();
+      app.innerHTML = renderOverview();
+    } else {
+      app.innerHTML = renderEvolution(state.tab);
+    }
 
+    syncUrlParams();
     bindDynamicEvents();
   }
 
@@ -2110,6 +2321,37 @@
     app.querySelectorAll('[data-jump]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.tab = btn.getAttribute('data-jump');
+        render();
+      });
+    });
+    app.querySelectorAll('[data-jump-fd]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var targetLang = btn.getAttribute('data-jump-fd') || 'cn';
+        var targetVer = btn.getAttribute('data-jump-fd-ver') || '';
+        var targetEp = btn.getAttribute('data-jump-fd-ep') || '';
+        userPickedTab = true;
+        state.tab = TAB_FULL_DUPLEX;
+        if (fullDuplexState) {
+          fullDuplexState.lang = targetLang;
+          fullDuplexState.subView = 'matrix';
+          var hasRel = !!(fullDuplexApi && typeof fullDuplexApi.hasReleaseBatches === 'function'
+            && fullDuplexApi.hasReleaseBatches(fullDuplexDataset, targetLang));
+          if (hasRel && fullDuplexApi.RELEASE_BATCH_ID) {
+            fullDuplexState.batchId[targetLang] = fullDuplexApi.RELEASE_BATCH_ID;
+            if (fullDuplexState.releasePage) {
+              fullDuplexState.releasePage[targetLang] = (typeof fullDuplexApi.locateReleasePage === 'function')
+                ? fullDuplexApi.locateReleasePage(fullDuplexDataset, targetLang, targetVer)
+                : 1;
+            }
+            if (targetEp && fullDuplexState.releasePrimaryEp) {
+              fullDuplexState.releasePrimaryEp[targetLang] = targetEp;
+            }
+          } else {
+            fullDuplexState.batchId[targetLang] = '';
+          }
+          fullDuplexState.abPick[targetLang] = { a: null, b: null };
+        }
+        if (fullDuplexLoadState === 'idle') ensureFullDuplexDataset();
         render();
       });
     });
@@ -2191,7 +2433,7 @@
         else if (ab[1] === idx) state.dailyAb[proto] = [ab[0], null];
         else if (ab[0] === null) state.dailyAb[proto] = [idx, null];
         else if (ab[1] === null) state.dailyAb[proto] = ab[0] < idx ? [ab[0], idx] : [idx, ab[0]];
-        else state.dailyAb[proto] = [idx, null];
+        else state.dailyAb[proto] = [ab[0], idx];
         render();
         var cur = state.dailyAb[proto];
         if (cur[0] !== null && cur[1] !== null && rangeRuns[cur[0]] && rangeRuns[cur[1]]) {
@@ -2310,7 +2552,7 @@
         else if (ab[1] === idx) state.ab[proto] = [ab[0], null];
         else if (ab[0] === null) state.ab[proto] = [idx, null];
         else if (ab[1] === null) state.ab[proto] = ab[0] < idx ? [ab[0], idx] : [idx, ab[0]];
-        else state.ab[proto] = [idx, null];
+        else state.ab[proto] = [ab[0], idx];
         render();
         var cur = state.ab[proto];
         if (cur[0] !== null && cur[1] !== null && releases[cur[0]] && releases[cur[1]]) {
@@ -2449,6 +2691,46 @@
     });
   });
 
+  var guideDlg = document.getElementById('guideDialog');
+  var openGuideBtn = document.getElementById('openGuideBtn');
+  var guideCloseBtn = document.getElementById('guideClose');
+  if (openGuideBtn && guideDlg) {
+    openGuideBtn.addEventListener('click', function () {
+      if (typeof guideDlg.showModal === 'function') guideDlg.showModal();
+    });
+  }
+  if (guideCloseBtn && guideDlg) {
+    guideCloseBtn.addEventListener('click', function () {
+      if (typeof guideDlg.close === 'function') guideDlg.close();
+    });
+  }
+  if (guideDlg) {
+    guideDlg.addEventListener('mousedown', function (ev) {
+      if (ev.target !== guideDlg) return;
+      var rect = guideDlg.getBoundingClientRect();
+      if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) {
+        guideDlg.close();
+      }
+    });
+  }
+
+  var copyLinkBtn = document.getElementById('copyLinkBtn');
+  if (copyLinkBtn) {
+    copyLinkBtn.addEventListener('click', function () {
+      syncUrlParams();
+      var url = (typeof window !== 'undefined' && window.location) ? window.location.href : '';
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(url).then(function () {
+          showToast('已复制当前视图链接');
+        }, function () {
+          showToast('复制失败，请手动复制地址栏链接');
+        });
+      } else {
+        showToast('当前环境不支持自动复制，请手动复制地址栏链接');
+      }
+    });
+  }
+
   var dlg = document.getElementById('cellDialog');
   var dlgClose = document.getElementById('dlgClose');
   if (dlg && dlgClose) dlgClose.addEventListener('click', function () { dlg.close(); });
@@ -2510,7 +2792,7 @@
       .then(function (maybeFd) {
         fullDuplexDataset = (maybeFd && maybeFd.suites && typeof maybeFd.suites === 'object') ? maybeFd : null;
         fullDuplexLoadState = fullDuplexDataset ? 'loaded' : 'failed';
-        if (state.tab === TAB_FULL_DUPLEX) render();
+        if (state.tab === TAB_FULL_DUPLEX || state.tab === 'overview') render();
         return fullDuplexDataset;
       });
     return fullDuplexLoadPromise;
