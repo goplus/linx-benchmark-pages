@@ -21,7 +21,7 @@
   var EP_LINX_XIAOZHI_SEMANTIC = 'linxd-xiaozhi-ws-semantic';
   var EP_XZME_XIAOZHI = 'xzme-xiaozhi-ws';
   var CORE_TREND_IDS = [EP_LINX_XIAOZHI, EP_LINX_XIAOZHI_SEMANTIC, EP_XZME_XIAOZHI, 'doubao-realtime-ws', 'moss-realtime-ws'];
-  var CANONICAL_COMP_IDS = [EP_XZME_XIAOZHI, 'doubao-realtime-ws', 'moss-realtime-ws', 'qwen-realtime-ws'];
+  var CANONICAL_COMP_IDS = [EP_XZME_XIAOZHI, 'doubao-realtime-ws', 'moss-realtime-ws', 'qwen-realtime-ws', 'qwen-realtime-ws-semantic-vad'];
 
   var CN_FRD_TASK_IDS = [
     'ask', 'deny', 'repeat', 'shift', 'wait',
@@ -703,6 +703,30 @@
     else if (unit === 's') txt = sign + diff.toFixed(3) + ' s';
     else txt = sign + diff.toFixed(3);
     return { text: txt, cls: better ? 'is-good' : 'is-bad', better: better };
+  }
+
+  var AB_RATE_SEVERE_DIFF_PP = 20;
+  var AB_SEC_SEVERE_DIFF = 0.2;
+  var AB_SEC_SEVERE_REL = 0.2;
+  var AB_SEC_SEVERE_ABS = 0.35;
+  var AB_NUM_SEVERE_DIFF = 0.05;
+
+  function abHeatClass(valB, valA, delta, unit) {
+    if (valB === null || valB === undefined || isNaN(valB)) return 'cell-tone-muted';
+    if (valA === null || valA === undefined || isNaN(valA)) return 'cell-tone-na';
+    if (!delta || delta.text === '持平') return '';
+    if (delta.better) return 'cell-tone-good';
+    var diff = Math.abs(valB - valA);
+    if (unit === 'pct') return (Math.round(diff * 10) / 10) >= AB_RATE_SEVERE_DIFF_PP ? 'cell-tone-bad' : 'cell-tone-warn';
+    if (unit === 'ratio') return (Math.round(diff * 1000) / 10) >= AB_RATE_SEVERE_DIFF_PP ? 'cell-tone-bad' : 'cell-tone-warn';
+    if (unit === 's') {
+      var diffMs = Math.round(diff * 1000);
+      var rel = valA !== 0 ? diff / Math.abs(valA) : 0;
+      return ((diffMs >= Math.round(AB_SEC_SEVERE_DIFF * 1000) && (rel + 1e-9) >= AB_SEC_SEVERE_REL) || diffMs >= Math.round(AB_SEC_SEVERE_ABS * 1000))
+        ? 'cell-tone-bad'
+        : 'cell-tone-warn';
+    }
+    return (Math.round(diff * 1000) / 1000) >= AB_NUM_SEVERE_DIFF ? 'cell-tone-bad' : 'cell-tone-warn';
   }
 
   function heatClass(val, allVals, dir, unit) {
@@ -1951,7 +1975,7 @@
         quickHtml = '<button type="button" class="tool-btn" data-fd-ab-action="xiaozhi" title="对比灵矽 Xiaozhi 与小智官方">对比灵矽与小智官方</button>';
       }
       return '<div class="comparison-strip idle">' +
-        '<span>点击任意两列表头进行 A / B 对比（已选满两列后再点第 3 列默认替换 B）</span>' +
+        '<span>点击任意两列表头进行 A / B 对比</span>' +
         quickHtml +
       '</div>';
     }
@@ -2064,8 +2088,16 @@
           var isB = ep.id === ab.b;
           var tdCls = ['data-cell', 'fd-data-cell'];
           if (ep.isRefStart) tdCls.push('fd-col-ref-start');
-          if (abFocus && !isA && !isB) {
-            tdCls.push('col-dim');
+          var dAb = (abFocus && isB) ? deltaInfo(v, valA, r.dir, r.unit) : null;
+          if (abFocus) {
+            if (!isA && !isB) {
+              tdCls.push('col-dim');
+            } else if (isA) {
+              if (v === null || v === undefined || isNaN(v)) tdCls.push('cell-tone-muted');
+            } else if (isB) {
+              var abTone = abHeatClass(v, valA, dAb, r.unit);
+              if (abTone) tdCls.push(abTone);
+            }
           } else {
             var hc = heatClass(v, vals, r.dir, r.unit);
             if (hc) tdCls.push(hc);
@@ -2080,8 +2112,7 @@
           var subHtml = '';
           if (abFocus) {
             if (isB) {
-              var dAb = deltaInfo(v, valA, r.dir, r.unit);
-              subHtml = dAb ? '<div class="fd-cell-delta ' + dAb.cls + '">' + esc(dAb.text) + '</div>' : '<div class="fd-cell-delta">—</div>';
+              subHtml = dAb ? '<div class="fd-cell-delta">' + esc(dAb.text) + '</div>' : '<div class="fd-cell-delta">—</div>';
             }
           } else if (defaultBaseEp && ep.id !== defaultBaseEp.id) {
             var dDef = deltaInfo(v, defaultBaseVal, r.dir, r.unit);
@@ -2109,9 +2140,11 @@
 
     var stripHtml = renderAbStrip(batch, eps, visibleRows, ab);
     var baseNameLabel = defaultBaseEp ? endpointDisplayName(defaultBaseEp) : '';
-    var leftNote = (!abFocus && defaultBaseEp)
-      ? '时延按行内相对分档，比率按绝对阈值分档；+/- 差值均相对 ' + baseNameLabel + '，点击单元格看明细。'
-      : noteText;
+    var leftNote = abFocus
+      ? 'B 列分档与 +/- 差值均相对 A 列，点击单元格看明细。'
+      : (defaultBaseEp
+        ? '时延按行内相对分档，比率按绝对阈值分档；+/- 差值均相对 ' + baseNameLabel + '，点击单元格看明细。'
+        : noteText);
     var rightNoteHtml = (abFocus && epA)
       ? '<span>B 列差值相对 <strong>' + esc(endpointText(epA)) + '</strong></span>'
       : '';

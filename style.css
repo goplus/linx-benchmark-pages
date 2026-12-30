@@ -1504,6 +1504,9 @@ dialog.detail-dialog::backdrop { background: rgba(40, 36, 45, 0.35); }
 }
 .fd-cell-delta.is-good { color: var(--green); }
 .fd-cell-delta.is-bad { color: #B42347; }
+.selected-b.cell-tone-good .fd-cell-delta,
+.selected-b.cell-tone-warn .fd-cell-delta,
+.selected-b.cell-tone-bad .fd-cell-delta { color: var(--text); font-weight: 500; }
 .fd-cell-missing {
   font-size: 12px;
   font-weight: 600;
