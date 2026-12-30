@@ -16,6 +16,7 @@
   var DAILY_FAILED_STATUSES = { failed: true, cancelled: true, interrupted: true };
   var DEFAULT_DAILY_DAYS = 7;
   var DEFAULT_DAILY_PAGE_SIZE = 6;
+  var DEFAULT_CHART_METRIC = 'e2e_ms';
   var METRIC_BARGE_E2E = 'barge_e2e_ms';
   var TOOLTIP_FALLBACK_WIDTH = 190;
   var XIAOZHI_LISTEN_MODES = { auto: true, realtime: true, manual: true };
@@ -55,7 +56,7 @@
     dailyPageSize: DEFAULT_DAILY_PAGE_SIZE,
     dailyPage: 1,
     dailyAb: { xiaozhi: [null, null], realtime: [null, null] },
-    chartMetric: { xiaozhi: 'e2e_ms', realtime: 'e2e_ms' },
+    chartMetric: { xiaozhi: DEFAULT_CHART_METRIC, realtime: DEFAULT_CHART_METRIC },
     hiddenSeries: {}
   };
 
@@ -593,6 +594,15 @@
           hadInvalidParam = true;
         }
       }
+      var qMetric = qs.get('metric');
+      if (qMetric && (state.tab === 'xiaozhi' || state.tab === 'realtime')) {
+        var metricDefs = state.view === VIEW_DAILY ? getDailyMetricDefs(state.tab) : getMetricDefs(state.tab);
+        if (metricDefs.some(function (d) { return d.id === qMetric; })) {
+          state.chartMetric[state.tab] = qMetric;
+        } else {
+          hadInvalidParam = true;
+        }
+      }
       if (hadInvalidParam) {
         showToast('链接指定视图不可用，已展示默认视图');
       }
@@ -622,8 +632,12 @@
           u.searchParams.delete('slot');
           u.searchParams.delete('days');
           u.searchParams.delete('ab');
+          u.searchParams.delete('metric');
         } else {
           u.searchParams.set('view', state.view);
+          var curMetric = state.chartMetric[state.tab];
+          if (curMetric && curMetric !== DEFAULT_CHART_METRIC) u.searchParams.set('metric', curMetric);
+          else u.searchParams.delete('metric');
           if (state.view === VIEW_DAILY) {
             if (state.slotFilter && state.slotFilter !== SLOT_ALL) u.searchParams.set('slot', state.slotFilter);
             else u.searchParams.delete('slot');
@@ -1905,10 +1919,14 @@
       extraHtml +
     '</div>';
     if (bodyEl) bodyEl.innerHTML = bodyHtml;
-    if (linkEl) linkEl.href = reportHref || '#';
+    if (linkEl) {
+      linkEl.href = reportHref || '#';
+      linkEl.textContent = '完整报告 ↗';
+    }
     if (footEl) footEl.hidden = !reportHref;
     var dlg = document.getElementById('cellDialog');
     if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+    if (bodyEl) bodyEl.scrollTop = 0;
   }
 
   function formatTurnModeLabel(proto, rawMode) {
@@ -2255,12 +2273,14 @@
     if (bodyEl) bodyEl.innerHTML = bodyHtml;
     if (linkEl) {
       linkEl.href = reportHref || '#';
+      linkEl.textContent = '完整报告 ↗';
     }
     if (footEl) {
       footEl.hidden = !reportHref;
     }
     var dlg = document.getElementById('cellDialog');
     if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+    if (bodyEl) bodyEl.scrollTop = 0;
   }
 
   function render() {

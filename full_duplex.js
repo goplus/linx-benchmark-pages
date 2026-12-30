@@ -35,7 +35,7 @@
     repeat: '要求复述',
     shift: '话题切换',
     wait: '明确停播',
-    pause: '停顿等待',
+    pause: '句中停顿',
     backchannel: '用户附和',
     talk_to_others: '旁人交谈',
     others_talk_to_user_after: '第三方人声（播报中）',
@@ -45,6 +45,8 @@
   var ROW_CN_SUM_RESP = 'sum_resp';
   var ROW_CN_SUM_STOP = 'sum_stop';
   var ROW_CN_SUM_INT = 'sum_int';
+  var DEFAULT_EN_TREND_METRIC = 'en_ct_lat';
+  var DEFAULT_CN_TREND_METRIC = ROW_CN_SUM_FRD;
 
   var CN_TASK_META = [
     { group: '打断细分', id: 'ask', label: '追问 · 回应率', subLabel: 'Ask', kind: 'int', dir: 'higher' },
@@ -123,6 +125,7 @@
       preferredVer: '',
       preferredBatch: '',
       preferredEp: '',
+      preferredMetric: '',
       _dataSynced: false,
       _hasInvalidParam: false,
       _lastReleasePageAnchor: { en: '', cn: '' },
@@ -131,7 +134,7 @@
       showPaperRef: false,
       trendTier: { en: TIER_ANY, cn: TIER_SMOKE },
       trendRange: 0,
-      trendMetric: { en: 'en_ct_lat', cn: ROW_CN_SUM_FRD },
+      trendMetric: { en: DEFAULT_EN_TREND_METRIC, cn: DEFAULT_CN_TREND_METRIC },
       trendPreset: { en: 'core', cn: 'core' },
       trendHidden: { en: {}, cn: {} },
       releaseTrendHidePrimary: { en: {}, cn: {} },
@@ -159,6 +162,8 @@
       if (qBatch) st.preferredBatch = qBatch.trim();
       var qEp = qs.get('ep');
       if (qEp) st.preferredEp = qEp.trim();
+      var qMetric = qs.get('tab') === 'full_duplex' ? qs.get('metric') : '';
+      if (qMetric) st.preferredMetric = qMetric.trim();
     } catch (e) { /* ignore */ }
     return st;
   }
@@ -174,6 +179,7 @@
       u.searchParams.delete('ep');
       u.searchParams.delete('ver');
       u.searchParams.delete('tier');
+      u.searchParams.delete('metric');
       return;
     }
     u.searchParams.set('batch', curBatchId);
@@ -188,6 +194,13 @@
       u.searchParams.set('ver', anchorVer);
     } else {
       u.searchParams.delete('ver');
+    }
+    var defMetric = st.lang === LANG_CN ? DEFAULT_CN_TREND_METRIC : DEFAULT_EN_TREND_METRIC;
+    var activeMetric = (st._lastFdTrend && st._lastFdTrend.mDef && st._lastFdTrend.mDef.id) || (st.trendMetric && st.trendMetric[st.lang]);
+    if (st.subView === SUBVIEW_MATRIX && activeMetric && activeMetric !== defMetric) {
+      u.searchParams.set('metric', activeMetric);
+    } else {
+      u.searchParams.delete('metric');
     }
     u.searchParams.delete('tier');
   }
@@ -347,6 +360,15 @@
         st.releasePrimaryEp[st.lang] = st.preferredEp;
       }
     }
+    if (st.preferredMetric) {
+      var metricDefs = st.lang === LANG_CN ? FD_CN_TREND_METRICS : FD_EN_TREND_METRICS;
+      if (metricDefs.some(function (d) { return d.id === st.preferredMetric; })) {
+        st.trendMetric[st.lang] = st.preferredMetric;
+      } else {
+        st._hasInvalidParam = true;
+      }
+      st.preferredMetric = '';
+    }
   }
 
   function buildReleaseCompositeBatch(data, lang, st) {
@@ -489,6 +511,7 @@
         sourceBatchLabel: cleanBatchOptionLabel(entry.batch),
         sourceDataset: entry.batch.dataset_version || '',
         sourceJudge: entry.batch.judge_model || '',
+        sourceReportUrl: entry.batch.report_url || '',
         isRefCol: true,
         isRefStart: idx === 0,
         refTag: entry.refTag,
@@ -2755,10 +2778,30 @@
     var titleEl = document.getElementById('dlgTitle');
     var bodyEl = document.getElementById('dlgBody');
     var footEl = document.getElementById('dlgFoot');
+    var linkEl = document.getElementById('dlgEbenchLink');
     if (!dlg || !titleEl || !bodyEl) return;
 
     titleEl.innerHTML = endpointTitleHtml({ label: endpointDisplayName(ep) + ' · ' + r.label, modelSub: ep.modelSub });
-    if (footEl) footEl.hidden = true;
+    var footerHref = '';
+    var footerLabel = '';
+    if (ep.isReleaseCol) {
+      var relUrl = ep.release_url || '';
+      if (isSafeHttpsUrl(relUrl)) {
+        footerHref = relUrl.trim();
+        footerLabel = '查看发布 ↗';
+      }
+    } else {
+      var repUrl = ep.sourceReportUrl || (!batch.isReleaseAggregate ? (batch.report_url || '') : '');
+      if (isSafeHttpsUrl(repUrl)) {
+        footerHref = repUrl.trim();
+        footerLabel = '归档分析报告 ↗';
+      }
+    }
+    if (linkEl) {
+      linkEl.href = footerHref || '#';
+      if (footerLabel) linkEl.textContent = footerLabel;
+    }
+    if (footEl) footEl.hidden = !footerHref;
 
     var body = '';
     if (st.lang === LANG_CN) {
@@ -2809,7 +2852,7 @@
           var totalPaired = 0;
           var frdRowsHtml = CN_FRD_TASK_IDS.map(function (tid) {
             var frdItem = tasksMap[tid] && tasksMap[tid].first_response_delay;
-            if (frdItem) {
+            if (frdItem && typeof frdItem.first_response_delay_mean === 'number' && Number.isFinite(frdItem.first_response_delay_mean)) {
               totalValid += Number(frdItem.n_valid) || 0;
               totalPaired += Number(frdItem.n_paired) || 0;
             }
@@ -2831,8 +2874,12 @@
           var aggVal = isStop ? s.stop_latency_mean : s.resp_latency_mean;
           var meanKey = isStop ? 'stop_mean' : 'resp_mean';
           var p50Key = isStop ? 'stop_p50' : 'resp_p50';
+          var timingCovered = 0;
           var timingRowsHtml = CN_INT_TASK_IDS.map(function (tid) {
             var tmItem = tasksMap[tid] && tasksMap[tid].timing;
+            if (tmItem && typeof tmItem[meanKey] === 'number' && Number.isFinite(tmItem[meanKey])) {
+              timingCovered += 1;
+            }
             var meanText = tmItem ? (fmtSec(tmItem[meanKey]) || '—') : '';
             var p50Text = tmItem ? (fmtSec(tmItem[p50Key]) || '—') : '';
             var valText = (tmItem && (meanText !== '—' || p50Text !== '—')) ? (meanText + ' / ' + p50Text) : '— 缺失';
@@ -2842,9 +2889,10 @@
               '<span class="fd-dlg-list-val">' + esc(valText) + (nText ? '<span class="fd-dlg-list-sub">' + esc(nText) + '</span>' : '') + '</span>' +
             '</div>';
           }).join('');
+          var timingCovCount = Object.keys(tasksMap).length ? timingCovered : (cov.timing_int_tasks || 0);
           body += '<div class="fd-dlg-kv">' +
             '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">' + esc(isStop ? '停播延迟（5 类打断）' : '响应延迟（5 类打断）') + '</div><div class="fd-dlg-kv-v">' + esc(fmtSec(aggVal) || '— 缺失') + '</div></div>' +
-            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">覆盖分量</div><div class="fd-dlg-kv-v">' + esc((cov.timing_int_tasks || 0) + ' / 5 类打断') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">覆盖分量</div><div class="fd-dlg-kv-v">' + esc(timingCovCount + ' / 5 类打断') + '</div></div>' +
           '</div>' +
           '<div class="fd-dlg-section-title">5 类打断拆解（mean / p50）</div>' +
           '<div class="fd-dlg-list">' + timingRowsHtml + '</div>';
@@ -2931,6 +2979,7 @@
     '</div>';
     bodyEl.innerHTML = body;
     if (typeof dlg.showModal === 'function') dlg.showModal();
+    bodyEl.scrollTop = 0;
   }
 
   function positionChartTooltip(tipEl, containerEl, ev) {
