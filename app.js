@@ -499,12 +499,9 @@
 
   function initDefaultsFromDataset() {
     var envUrl = safeHref(dataset && dataset.benchmark_base_url);
-    var footerLink = document.getElementById('footerEbenchLink');
-    var footerSep = document.getElementById('footerEbenchSep');
-    if (envUrl) {
-      var benchUrl = envUrl.replace(/\/$/, '') + '/benchmarks';
-      if (footerLink) { footerLink.href = benchUrl; footerLink.hidden = false; }
-      if (footerSep) { footerSep.hidden = false; }
+    var methodologyLink = document.getElementById('footerMethodologyLink');
+    if (envUrl && methodologyLink) {
+      methodologyLink.href = envUrl.replace(/\/$/, '') + '/methodology';
     }
 
     PROTOCOL_ORDER.forEach(function (proto) {
@@ -768,9 +765,11 @@
   }
 
   function renderFullDuplexOverviewCard(latest) {
-    var rels = (fullDuplexDataset && fullDuplexDataset.release_suites && Array.isArray(fullDuplexDataset.release_suites.cn))
-      ? fullDuplexDataset.release_suites.cn
-      : [];
+    var rels = (fullDuplexApi && typeof fullDuplexApi.getReleaseBatchesAscending === 'function')
+      ? fullDuplexApi.getReleaseBatchesAscending(fullDuplexDataset, 'cn')
+      : ((fullDuplexDataset && fullDuplexDataset.release_suites && Array.isArray(fullDuplexDataset.release_suites.cn))
+        ? fullDuplexDataset.release_suites.cn
+        : []);
     var curIdx = -1;
     if (latest && latest.version && rels.length) {
       curIdx = rels.findIndex(function (r) { return r && r.version === latest.version; });
@@ -2343,8 +2342,8 @@
                 ? fullDuplexApi.locateReleasePage(fullDuplexDataset, targetLang, targetVer)
                 : 1;
             }
-            if (targetEp && fullDuplexState.releasePrimaryEp) {
-              fullDuplexState.releasePrimaryEp[targetLang] = targetEp;
+            if (fullDuplexState.releasePrimaryEp) {
+              fullDuplexState.releasePrimaryEp[targetLang] = targetEp || '';
             }
           } else {
             fullDuplexState.batchId[targetLang] = '';
@@ -2690,29 +2689,6 @@
       render();
     });
   });
-
-  var guideDlg = document.getElementById('guideDialog');
-  var openGuideBtn = document.getElementById('openGuideBtn');
-  var guideCloseBtn = document.getElementById('guideClose');
-  if (openGuideBtn && guideDlg) {
-    openGuideBtn.addEventListener('click', function () {
-      if (typeof guideDlg.showModal === 'function') guideDlg.showModal();
-    });
-  }
-  if (guideCloseBtn && guideDlg) {
-    guideCloseBtn.addEventListener('click', function () {
-      if (typeof guideDlg.close === 'function') guideDlg.close();
-    });
-  }
-  if (guideDlg) {
-    guideDlg.addEventListener('mousedown', function (ev) {
-      if (ev.target !== guideDlg) return;
-      var rect = guideDlg.getBoundingClientRect();
-      if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) {
-        guideDlg.close();
-      }
-    });
-  }
 
   var copyLinkBtn = document.getElementById('copyLinkBtn');
   if (copyLinkBtn) {

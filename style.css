@@ -1440,10 +1440,26 @@ dialog.detail-dialog::backdrop { background: rgba(40, 36, 45, 0.35); }
   text-overflow: ellipsis;
   max-width: 100%;
 }
+.fd-col-ep-obj {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--p-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
 .fd-col-ep-var {
   font-size: 11px;
   font-family: var(--font-mono);
   color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.fd-col-ep-tag {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--subtle);
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
@@ -1584,13 +1600,37 @@ dialog.detail-dialog::backdrop { background: rgba(40, 36, 45, 0.35); }
 }
 .fd-trend-controls {
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: 20px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
   padding: 12px 18px;
   border-bottom: 1px solid var(--line);
   background: #F9FBFE;
+}
+.fd-trend-controls-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fd-seg.fd-seg-subtle {
+  background: var(--soft);
+  border-color: var(--line);
+}
+.fd-seg.fd-seg-subtle button {
+  color: var(--muted);
+  font-weight: 500;
+  padding: 5px 11px;
+}
+.fd-seg.fd-seg-subtle button:hover {
+  color: var(--text);
+}
+.fd-seg.fd-seg-subtle button.active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 35, 63, 0.08);
 }
 .fd-field-group {
   display: flex;
@@ -1604,7 +1644,7 @@ dialog.detail-dialog::backdrop { background: rgba(40, 36, 45, 0.35); }
   color: var(--p-ink);
   letter-spacing: 0.02em;
 }
-.fd-trend-select { height: 32px; }
+.fd-trend-select { width: auto; max-width: 100%; height: 32px; align-self: flex-start; }
 .fd-trend-metric-select { min-width: 240px; }
 .fd-choice-row {
   display: flex;
@@ -1701,50 +1741,6 @@ dialog.detail-dialog::backdrop { background: rgba(40, 36, 45, 0.35); }
   display: inline-block;
   width: 8px;
   height: 2px;
-}
-
-.guide-dialog {
-  width: min(560px, calc(100vw - 24px));
-  max-height: calc(100vh - 36px);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-  padding: 0;
-  box-shadow: 0 22px 54px rgba(16, 35, 63, 0.24);
-  color: var(--ink);
-}
-.guide-dialog::backdrop { background: rgba(16, 35, 63, 0.35); }
-.guide-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.guide-item {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--soft);
-  border: 1px solid var(--line);
-}
-.guide-item h4 {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.guide-item p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text);
-  line-height: 1.55;
-}
-.guide-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--line);
-  background: #F9FBFE;
-  font-size: 12px;
 }
 
 /* Full-duplex release aggregate, two-tier matrix, trend presets & notice bar */

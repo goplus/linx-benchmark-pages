@@ -106,6 +106,7 @@
       preferredVer: '',
       preferredBatch: '',
       preferredEp: '',
+      _dataSynced: false,
       _hasInvalidParam: false,
       _lastReleasePageAnchor: { en: '', cn: '' },
       abPick: { cn: { a: null, b: null }, en: { a: null, b: null } },
@@ -150,7 +151,14 @@
     u.searchParams.set('lang', st.lang);
     u.searchParams.set('view', st.subView);
     var curBatchId = st.batchId[st.lang] || '';
-    if (!curBatchId) return;
+    if (!curBatchId) {
+      if (!st._dataSynced) return;
+      u.searchParams.delete('batch');
+      u.searchParams.delete('ep');
+      u.searchParams.delete('ver');
+      u.searchParams.delete('tier');
+      return;
+    }
     u.searchParams.set('batch', curBatchId);
     if (curBatchId === RELEASE_BATCH_ID && st.releasePrimaryEp[st.lang]) {
       u.searchParams.set('ep', st.releasePrimaryEp[st.lang]);
@@ -300,6 +308,7 @@
   }
 
   function syncDefaultsFromData(st, data) {
+    st._dataSynced = true;
     var enList = getBatches(data, LANG_EN);
     var cnList = getBatches(data, LANG_CN);
     if (st.lang === LANG_EN && !enList.length && cnList.length) st.lang = LANG_CN;
@@ -421,13 +430,16 @@
     var startIdx = Math.max(0, endIdx - RELEASE_PAGE_SIZE);
 
     var relColsAll = [];
-    var results = {};
+    var results = Object.create(null);
     rels.forEach(function (rel) {
       var verLabel = rel.version || rel.id;
       var colId = 'ver:' + verLabel;
-      var relDateShort = String(rel.date || '').length >= 10 ? String(rel.date).slice(5) : String(rel.date || '');
       var relTierShort = fdTrendBatchTierLabel(rel.tier);
       var relEpRaw = (rel.endpoints || []).find(function (e) { return e && e.id === primaryEpId; });
+      var relEpCleaned = relEpRaw ? cleanEndpoint(relEpRaw) : null;
+      var relModelSub = relEpRaw
+        ? ((relEpCleaned && !isBatchVersionSub(relEpCleaned.modelSub, rel)) ? relEpCleaned.modelSub : (primaryEpMeta.modelSub || ''))
+        : '';
       var relRes = (rel.results && rel.results[primaryEpId]) || {};
       relColsAll.push({
         id: colId,
@@ -435,7 +447,8 @@
         brand: verLabel,
         label: verLabel,
         barTitle: verLabel,
-        modelSub: (relDateShort ? relDateShort + ' · ' : '') + relTierShort,
+        primaryName: primaryEpMeta.label,
+        modelSub: relModelSub,
         model: (relEpRaw && relEpRaw.model) || (primaryEpMeta.model ? primaryEpMeta.model + ' · ' + verLabel : verLabel),
         protocol: (relEpRaw && relEpRaw.protocol) || primaryEpMeta.protocol,
         release_url: rel.release_url || '',
@@ -592,21 +605,34 @@
     });
   }
 
+  function endpointDisplayName(ep) {
+    return (ep && ep.isReleaseCol && ep.primaryName && ep.primaryName !== ep.label)
+      ? (ep.primaryName + ' (' + ep.label + ')')
+      : (ep ? ep.label : '');
+  }
+
   function endpointText(ep) {
-    return ep.label + (ep.modelSub ? ' · ' + ep.modelSub : '');
+    var name = endpointDisplayName(ep);
+    return name + (ep.modelSub ? ' · ' + ep.modelSub : '');
   }
 
   function endpointTitleHtml(ep) {
-    return '<span class="endpoint-title"><span class="endpoint-name">' + esc(ep.label) + '</span>' +
+    return '<span class="endpoint-title"><span class="endpoint-name">' + esc(endpointDisplayName(ep)) + '</span>' +
       (ep.modelSub ? '<span class="endpoint-sub">' + esc(ep.modelSub) + '</span>' : '') + '</span>';
   }
 
   function cleanBatchOptionLabel(b) {
     var runDate = b.date || String(b.id || '').replace(/^(cn|en)-/, '');
-    var tierLabel = b.tier === TIER_ALL ? String(b.tier_label || '').replace(/^all/, 'full') : b.tier_label;
+    var tierName = b.tier === TIER_ALL ? 'full' : (b.tier || '');
+    var rawLabel = String(b.tier_label || '');
     if (isReleaseBatch(b) && b.version) {
-      return b.version + (runDate ? ' · ' + runDate : '') + (tierLabel ? ' · ' + tierLabel : '');
+      return b.version + (runDate ? ' · ' + runDate : '') + (tierName ? ' · ' + tierName : '');
     }
+    var sampleMatch = rawLabel.match(/([0-9,]+)\s*主?样本/);
+    if (tierName && sampleMatch) {
+      return runDate + ' · ' + tierName + '（' + sampleMatch[1] + ' 样本）';
+    }
+    var tierLabel = b.tier === TIER_ALL ? rawLabel.replace(/^all/, 'full') : rawLabel;
     return runDate + (tierLabel ? ' · ' + tierLabel : '');
   }
 
@@ -708,7 +734,7 @@
 
   function endpointColor(epId, fallbackIdx) {
     var rawId = String(epId || '').replace(/^ref:/, '');
-    if (ENDPOINT_COLORS[rawId]) return ENDPOINT_COLORS[rawId];
+    if (Object.prototype.hasOwnProperty.call(ENDPOINT_COLORS, rawId)) return ENDPOINT_COLORS[rawId];
     return FALLBACK_COLORS[(fallbackIdx || 0) % FALLBACK_COLORS.length];
   }
 
@@ -745,13 +771,20 @@
     if (batch.isReleaseAggregate && st.subView === SUBVIEW_MATRIX && batch.primaryEps && batch.primaryEps.length) {
       var curEp = batch.primaryEpId;
       var curMeta = batch.primaryEpMeta || batch.primaryEps[0];
+      var primaryControlHtml = batch.primaryEps.length > 2
+        ? '<select id="fdReleaseEpSelect" class="fd-select" aria-label="选择发布版本被测对象">' +
+            batch.primaryEps.map(function (pe) {
+              return '<option value="' + esc(pe.id) + '"' + (curEp === pe.id ? ' selected' : '') + '>' + esc(pe.label) + '</option>';
+            }).join('') +
+          '</select>'
+        : '<div class="seg-inline fd-seg" role="group" aria-label="发布版本被测对象">' +
+            batch.primaryEps.map(function (pe) {
+              return '<button type="button" data-fd-rel-ep="' + esc(pe.id) + '" class="' + (curEp === pe.id ? 'active' : '') + '">' + esc(pe.label) + '</button>';
+            }).join('') +
+          '</div>';
       primaryCellHtml = '<div>' +
         '<span class="env-label">被测对象</span>' +
-        '<div class="seg-inline fd-seg" role="group" aria-label="发布版本被测对象">' +
-          batch.primaryEps.map(function (pe) {
-            return '<button type="button" data-fd-rel-ep="' + esc(pe.id) + '" class="' + (curEp === pe.id ? 'active' : '') + '">' + esc(pe.label) + '</button>';
-          }).join('') +
-        '</div>' +
+        primaryControlHtml +
         (curMeta.modelSub ? '<div class="fd-env-sub mono">' + esc(curMeta.modelSub) + '</div>' : '') +
       '</div>';
     }
@@ -1792,13 +1825,13 @@
     var trendModeHtml = mDef.tag
       ? '<span class="pill pill-neutral mono fd-trend-mode-pill">' + esc(mDef.tag) + '</span>'
       : '';
-    var tierPillTxt = curTier === TIER_ANY ? 'full + smoke' : fdTrendBatchTierLabel(curTier);
-    var sampleControl =
-      '<label class="fd-field-group"><span class="fd-ctrl-label">样本范围</span><select id="fdTrendTierSelect" class="fd-select fd-trend-select">' +
-        '<option value="smoke"' + (curTier === TIER_SMOKE ? ' selected' : '') + '>smoke 抽样</option>' +
-        '<option value="all"' + (curTier === TIER_ALL ? ' selected' : '') + '>full 全量</option>' +
-        '<option value="any"' + (curTier === TIER_ANY ? ' selected' : '') + '>全部范围</option>' +
-      '</select></label>';
+    var tierPillTxt = curTier === TIER_ANY ? '全部' : fdTrendBatchTierLabel(curTier);
+    var tierSegHtml =
+      '<div class="seg-inline fd-seg fd-seg-subtle" role="group" aria-label="测试集筛选">' +
+        '<button type="button" data-fd-trend-tier="any" class="' + (curTier === TIER_ANY ? 'active' : '') + '" aria-pressed="' + (curTier === TIER_ANY ? 'true' : 'false') + '">全部</button>' +
+        '<button type="button" data-fd-trend-tier="all" class="' + (curTier === TIER_ALL ? 'active' : '') + '" aria-pressed="' + (curTier === TIER_ALL ? 'true' : 'false') + '">full</button>' +
+        '<button type="button" data-fd-trend-tier="smoke" class="' + (curTier === TIER_SMOKE ? 'active' : '') + '" aria-pressed="' + (curTier === TIER_SMOKE ? 'true' : 'false') + '">smoke</button>' +
+      '</div>';
     var historyControl =
       '<div class="fd-trend-head-controls">' +
         '<label class="fd-field-group"><span class="fd-ctrl-label">历史范围</span><select id="fdTrendRangeSelect" class="fd-select fd-trend-select">' +
@@ -1810,13 +1843,13 @@
 
     if (!tierBatches.length) {
       st._lastFdTrend = null;
-      var emptyMsg = '当前样本范围（<strong>' + esc(tierPillTxt) + '</strong>）暂无归档批次。';
+      var emptyMsg = '当前筛选（<strong>' + esc(tierPillTxt) + '</strong>）暂无归档批次。';
       return '<section class="card">' +
         '<div class="card-heading">' +
           '<div><p class="eyebrow">Aligned trend view</p><h2>' + esc(mDef.label) + '<span class="fd-trend-unit-hint">' + esc(unitHint) + '</span>' + trendModeHtml + '</h2></div>' +
           historyControl +
         '</div>' +
-        '<div class="fd-trend-controls">' + sampleControl + '</div>' +
+        '<div class="fd-trend-controls"><div class="fd-trend-controls-row">' + tierSegHtml + '</div></div>' +
         '<div class="fd-trend-empty">' + emptyMsg + '</div>' +
       '</section>';
     }
@@ -1889,8 +1922,10 @@
         historyControl +
       '</div>' +
       '<div class="fd-trend-controls">' +
-        sampleControl +
-        '<label class="fd-field-group"><span class="fd-ctrl-label">指标</span><select id="fdTrendMetricSelect" class="fd-select fd-trend-select fd-trend-metric-select">' + metricOptions + '</select></label>' +
+        '<div class="fd-trend-controls-row">' +
+          '<label class="fd-field-group"><span class="fd-ctrl-label">指标</span><select id="fdTrendMetricSelect" class="fd-select fd-trend-select fd-trend-metric-select">' + metricOptions + '</select></label>' +
+          tierSegHtml +
+        '</div>' +
         '<div class="fd-field-group"><span class="fd-ctrl-label">测试对象' + presetBar + '</span><div class="fd-choice-row">' + chipsHtml + '</div></div>' +
       '</div>' +
       '<div class="fd-trend-svg-wrap" id="fdTrendWrap">' +
@@ -1978,11 +2013,19 @@
         if (abFocus && !isA && !isB) thCls.push('col-dim');
         if (ep.isRefStart) thCls.push('fd-col-ref-start');
         var abMark = isA ? '<span class="ab-tag ab-tag-a">A</span>' : (isB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
-        var colSubText = ep.isRefCol ? (ep.refTag || ep.modelSub || '\u00a0') : (ep.modelSub || '\u00a0');
+        var colObjHtml = (ep.isReleaseCol && ep.primaryName)
+          ? '<span class="fd-col-ep-obj">' + esc(ep.primaryName) + '</span>'
+          : '';
+        var colSubHtml = ep.modelSub ? '<span class="fd-col-ep-var">' + esc(ep.modelSub) + '</span>' : '';
+        var colTagHtml = (ep.isRefCol && ep.refTag)
+          ? '<span class="fd-col-ep-tag">' + esc(ep.refTag) + '</span>'
+          : '';
         return '<th class="' + thCls.join(' ') + '">' +
           '<button type="button" class="fd-col-ep-btn" data-fd-pick-ep="' + esc(ep.id) + '" title="点击设为 A / B 对比">' +
             '<span class="fd-col-ep-name-row">' + abMark + '<span class="fd-col-ep-name">' + esc(ep.barTitle || ep.brand) + '</span></span>' +
-            '<span class="fd-col-ep-var">' + esc(colSubText) + '</span>' +
+            colObjHtml +
+            colSubHtml +
+            colTagHtml +
             ((isA || isB) ? '' : '<span class="fd-col-ep-hint">设为 A / B</span>') +
           '</button>' +
         '</th>';
@@ -2065,8 +2108,9 @@
     var tbody = '<tbody>' + renderRowSet(coreRows, 0) + dividerRowHtml + (showMore ? renderRowSet(moreRows, coreRows.length) : '') + '</tbody>';
 
     var stripHtml = renderAbStrip(batch, eps, visibleRows, ab);
+    var baseNameLabel = defaultBaseEp ? endpointDisplayName(defaultBaseEp) : '';
     var leftNote = (!abFocus && defaultBaseEp)
-      ? '时延按行内相对分档，比率按绝对阈值分档；+/- 差值均相对 ' + defaultBaseEp.label + '，点击单元格看明细。'
+      ? '时延按行内相对分档，比率按绝对阈值分档；+/- 差值均相对 ' + baseNameLabel + '，点击单元格看明细。'
       : noteText;
     var rightNoteHtml = (abFocus && epA)
       ? '<span>B 列差值相对 <strong>' + esc(endpointText(epA)) + '</strong></span>'
@@ -2663,7 +2707,7 @@
     var footEl = document.getElementById('dlgFoot');
     if (!dlg || !titleEl || !bodyEl) return;
 
-    titleEl.innerHTML = endpointTitleHtml({ label: ep.label + ' · ' + r.label, modelSub: ep.modelSub });
+    titleEl.innerHTML = endpointTitleHtml({ label: endpointDisplayName(ep) + ' · ' + r.label, modelSub: ep.modelSub });
     if (footEl) footEl.hidden = true;
 
     var body = '';
@@ -2851,6 +2895,14 @@
         onRerender();
       });
     });
+    var relEpSelect = document.getElementById('fdReleaseEpSelect');
+    if (relEpSelect) {
+      relEpSelect.addEventListener('change', function () {
+        st.releasePrimaryEp[st.lang] = relEpSelect.value;
+        st.abPick[st.lang] = { a: null, b: null };
+        onRerender();
+      });
+    }
     var toggleMoreBtn = document.getElementById('fdToggleMoreMetricsBtn');
     if (toggleMoreBtn) {
       toggleMoreBtn.addEventListener('click', function () {
@@ -3027,13 +3079,12 @@
       });
     }
 
-    var trTierSel = document.getElementById('fdTrendTierSelect');
-    if (trTierSel) {
-      trTierSel.addEventListener('change', function () {
-        st.trendTier[st.lang] = trTierSel.value;
+    app.querySelectorAll('[data-fd-trend-tier]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        st.trendTier[st.lang] = btn.getAttribute('data-fd-trend-tier');
         onRerender();
       });
-    }
+    });
     var trRangeSel = document.getElementById('fdTrendRangeSelect');
     if (trRangeSel) {
       trRangeSel.addEventListener('change', function () {
@@ -3192,6 +3243,7 @@
   root.BenchmarkFullDuplex = {
     RELEASE_BATCH_ID: RELEASE_BATCH_ID,
     RELEASE_PAGE_SIZE: RELEASE_PAGE_SIZE,
+    getReleaseBatchesAscending: getReleaseBatchesAscending,
     hasReleaseBatches: hasReleaseBatches,
     locateReleasePage: locateReleasePage,
     createState: createState,
