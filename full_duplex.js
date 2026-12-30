@@ -2819,10 +2819,17 @@
         '</div>';
       } else if (r.v1Task && entry.v1_0 && entry.v1_0[r.v1Task]) {
         var tv1 = entry.v1_0[r.v1Task];
+        var validPosHtml = '';
+        if (tv1.n_valid !== undefined && tv1.n_valid !== null) {
+          var denom = tv1.take_turn_count !== undefined && tv1.take_turn_count !== null ? tv1.take_turn_count : tv1.n;
+          var validTextV1 = tv1.n_valid + ' / ' + denom + (tv1.early_count > 0 ? '（提前抢话 ' + tv1.early_count + '）' : '');
+          validPosHtml = '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">有效正差值样本</div><div class="fd-dlg-kv-v">' + esc(validTextV1) + '</div></div>';
+        }
         body += '<div class="fd-dlg-kv">' +
           '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">TOR</div><div class="fd-dlg-kv-v">' + esc(fmtPct(tv1.tor, true) || '—') + '</div></div>' +
           '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">有效样本 n</div><div class="fd-dlg-kv-v">' + esc(tv1.n) + '</div></div>' +
           (tv1.latency_avg !== undefined ? '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">平均接话延迟</div><div class="fd-dlg-kv-v">' + esc(fmtSec(tv1.latency_avg) || '—') + '</div></div>' : '') +
+          validPosHtml +
           (tv1.jsd_mean !== undefined ? '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">附和时机 JSD / Freq</div><div class="fd-dlg-kv-v">' + esc((fmtNum(tv1.jsd_mean, 3) || '—') + ' / ' + (fmtNum(tv1.freq_mean, 3) || '—')) + '</div></div>' : '') +
         '</div>';
       } else {
