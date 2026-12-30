@@ -23,11 +23,28 @@
   var CORE_TREND_IDS = [EP_LINX_XIAOZHI, EP_LINX_XIAOZHI_SEMANTIC, EP_XZME_XIAOZHI, 'doubao-realtime-ws', 'moss-realtime-ws'];
   var CANONICAL_COMP_IDS = [EP_XZME_XIAOZHI, 'doubao-realtime-ws', 'moss-realtime-ws', 'qwen-realtime-ws', 'qwen-realtime-ws-semantic-vad'];
 
+  var CN_INT_TASK_IDS = ['ask', 'deny', 'repeat', 'shift', 'wait'];
   var CN_FRD_TASK_IDS = [
     'ask', 'deny', 'repeat', 'shift', 'wait',
     'pause', 'backchannel', 'talk_to_others',
     'others_talk_to_user_after', 'others_talk_to_user_before'
   ];
+  var CN_TASK_LABELS = {
+    ask: '追问',
+    deny: '否定纠正',
+    repeat: '要求复述',
+    shift: '话题切换',
+    wait: '明确停播',
+    pause: '停顿等待',
+    backchannel: '用户附和',
+    talk_to_others: '旁人交谈',
+    others_talk_to_user_after: '第三方人声（播报中）',
+    others_talk_to_user_before: '第三方人声（播报前）'
+  };
+  var ROW_CN_SUM_FRD = 'sum_frd';
+  var ROW_CN_SUM_RESP = 'sum_resp';
+  var ROW_CN_SUM_STOP = 'sum_stop';
+  var ROW_CN_SUM_INT = 'sum_int';
 
   var CN_TASK_META = [
     { group: '打断细分', id: 'ask', label: '追问 · 回应率', subLabel: 'Ask', kind: 'int', dir: 'higher' },
@@ -114,7 +131,7 @@
       showPaperRef: false,
       trendTier: { en: TIER_ANY, cn: TIER_SMOKE },
       trendRange: 0,
-      trendMetric: { en: 'en_ct_lat', cn: 'sum_frd' },
+      trendMetric: { en: 'en_ct_lat', cn: ROW_CN_SUM_FRD },
       trendPreset: { en: 'core', cn: 'core' },
       trendHidden: { en: {}, cn: {} },
       releaseTrendHidePrimary: { en: {}, cn: {} },
@@ -1402,15 +1419,15 @@
   ];
 
   var FD_CN_TREND_METRICS = [
-    { group: '响应速度', id: 'sum_frd', label: '首次响应延迟', tag: '9 类场景', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
+    { group: '响应速度', id: ROW_CN_SUM_FRD, label: '首次响应延迟', tag: '9 类场景', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
       getter: function (r) { return r && r.summary ? r.summary.first_response_delay_mean : null; } },
-    { group: '响应速度', id: 'sum_resp', label: '主动打断 · 响应延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
+    { group: '响应速度', id: ROW_CN_SUM_RESP, label: '主动打断 · 响应延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
       getter: function (r) { return r && r.summary ? r.summary.resp_latency_mean : null; } },
-    { group: '响应速度', id: 'sum_stop', label: '主动打断 · 停播延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
+    { group: '响应速度', id: ROW_CN_SUM_STOP, label: '主动打断 · 停播延迟', tag: '5 类打断', optTag: '', stat: 'AVG', unit: 's', dir: 'lower',
       getter: function (r) { return r && r.summary ? r.summary.stop_latency_mean : null; } },
     { group: '话轮转换', id: 'cn_pause', label: '停顿抢话率', tag: 'Pause', optTag: '', unit: 'ratio', dir: 'lower',
       getter: function (r) { var t = r && r.tasks && r.tasks.pause && r.tasks.pause.rejection; return (t && typeof t.rejection_rate === 'number') ? (1 - t.rejection_rate) : null; } },
-    { group: '话轮转换', id: 'sum_int', label: '主动打断 · 回应率', tag: 'Int · 5 类打断', optTag: '', unit: 'pct100', dir: 'higher',
+    { group: '话轮转换', id: ROW_CN_SUM_INT, label: '主动打断 · 回应率', tag: 'Int · 5 类打断', optTag: '', unit: 'pct100', dir: 'higher',
       getter: function (r) { return r && r.summary ? r.summary.int_score : null; } },
     { group: '抗干扰', id: 'cn_bc', label: '用户附和 · 续讲率', tag: 'C_RESUME', optTag: '', unit: 'ratio', dir: 'higher',
       getter: function (r) { var t = r && r.tasks && r.tasks.backchannel && r.tasks.backchannel.behavior; return t ? t.C_RESUME : null; } },
@@ -2178,7 +2195,7 @@
     var sampleEps = st.subView === SUBVIEW_CHARTS ? chartEps : eps;
     var cnIntN = maxSampleN(sampleEps.map(function (ep) {
       var ts = ((batch.results || {})[ep.id] || {}).tasks || {};
-      return ['ask', 'deny', 'repeat', 'shift', 'wait'].reduce(function (sum, k) {
+      return CN_INT_TASK_IDS.reduce(function (sum, k) {
         return sum + ((ts[k] && ts[k].timing && ts[k].timing.n) ? ts[k].timing.n : 0);
       }, 0);
     }));
@@ -2200,11 +2217,11 @@
 
     if (st.subView === SUBVIEW_MATRIX) {
       var rows = [
-        { section: 'core', group: '响应速度', id: 'sum_frd', label: '首次响应延迟', sub: '9 类场景' + fmtN(cnFrdN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.first_response_delay_mean : null; } },
-        { section: 'core', group: '响应速度', id: 'sum_resp', label: '响应延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.resp_latency_mean : null; } },
-        { section: 'core', group: '响应速度', id: 'sum_stop', label: '停播延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.stop_latency_mean : null; } },
+        { section: 'core', group: '响应速度', id: ROW_CN_SUM_FRD, label: '首次响应延迟', sub: '9 类场景' + fmtN(cnFrdN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.first_response_delay_mean : null; } },
+        { section: 'core', group: '响应速度', id: ROW_CN_SUM_RESP, label: '响应延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.resp_latency_mean : null; } },
+        { section: 'core', group: '响应速度', id: ROW_CN_SUM_STOP, label: '停播延迟', sub: '5 类打断' + fmtN(cnIntN), dir: 'lower', unit: 's', getter: function (r) { return r.summary ? r.summary.stop_latency_mean : null; } },
         { section: 'core', group: '话轮转换', id: 'task_pause', taskId: 'pause', isPauseTakeover: true, label: '停顿抢话率', sub: 'Pause' + fmtN(cnTaskN('pause', true)), dir: 'lower', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.pause && r.tasks.pause.rejection; return (t && typeof t.rejection_rate === 'number') ? (1 - t.rejection_rate) : null; } },
-        { section: 'core', group: '话轮转换', id: 'sum_int', label: '主动打断 · 回应率', sub: '5 类打断 · Int' + fmtN(cnIntN), dir: 'higher', unit: 'pct', getter: function (r) { return r.summary ? r.summary.int_score : null; } },
+        { section: 'core', group: '话轮转换', id: ROW_CN_SUM_INT, label: '主动打断 · 回应率', sub: '5 类打断 · Int' + fmtN(cnIntN), dir: 'higher', unit: 'pct', getter: function (r) { return r.summary ? r.summary.int_score : null; } },
         { section: 'core', group: '抗干扰', id: 'task_backchannel', taskId: 'backchannel', label: '用户附和 · 续讲率', sub: 'Backchannel' + fmtN(cnTaskN('backchannel', false)), dir: 'higher', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.backchannel && r.tasks.backchannel.behavior; return t ? t.C_RESUME : null; } },
         { section: 'core', group: '抗干扰', id: 'task_talk_to_others', taskId: 'talk_to_others', label: '旁人交谈 · 续讲率', sub: 'Talk to others' + fmtN(cnTaskN('talk_to_others', false)), dir: 'higher', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.talk_to_others && r.tasks.talk_to_others.behavior; return t ? t.C_RESUME : null; } },
         { section: 'core', group: '抗干扰', id: 'task_others_talk_to_user_after', taskId: 'others_talk_to_user_after', label: '第三方人声 · 续讲率', sub: 'Others after' + fmtN(cnTaskN('others_talk_to_user_after', false)), dir: 'higher', unit: 'ratio', getter: function (r) { var t = r.tasks && r.tasks.others_talk_to_user_after && r.tasks.others_talk_to_user_after.behavior; return t ? t.C_RESUME : null; } },
@@ -2786,15 +2803,85 @@
       } else {
         var s = entry.summary || {};
         var cov = s.coverage || {};
-        body += '<div class="fd-dlg-kv">' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">主动打断 Int</div><div class="fd-dlg-kv-v">' + esc(fmtPct(s.int_score, false) || '— 缺失') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">抗干扰 Rej</div><div class="fd-dlg-kv-v">' + esc(fmtPct(s.rej_score, false) || '— 缺失') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">综合时延 Total Delay</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.total_delay_mean) || '— 缺失') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">停播延迟（5 类打断）</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.stop_latency_mean) || '— 缺失') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">响应延迟（5 类打断）</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.resp_latency_mean) || '— 缺失') + '</div></div>' +
-          '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">首次响应延迟</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.first_response_delay_mean) || '— 缺失') + '</div></div>' +
-          '<div class="fd-dlg-kv-box fd-dlg-kv-wide"><div class="fd-dlg-kv-k">覆盖分量</div><div class="fd-dlg-kv-v">' + esc((cov.int_tasks || 0) + '/5 打断 · ' + (cov.rej_scenarios || 0) + '/4 抗干扰 · ' + (cov.timing_int_tasks || 0) + '/5 时延 · ' + (cov.frd_scenarios || 0) + '/9 FRD') + '</div></div>' +
-        '</div>';
+        var tasksMap = entry.tasks || {};
+        if (r.id === ROW_CN_SUM_FRD) {
+          var totalValid = 0;
+          var totalPaired = 0;
+          var frdRowsHtml = CN_FRD_TASK_IDS.map(function (tid) {
+            var frdItem = tasksMap[tid] && tasksMap[tid].first_response_delay;
+            if (frdItem) {
+              totalValid += Number(frdItem.n_valid) || 0;
+              totalPaired += Number(frdItem.n_paired) || 0;
+            }
+            var valText = frdItem ? (fmtSec(frdItem.first_response_delay_mean) || '—') : '— 缺失';
+            var subText = frdItem ? ('(' + (frdItem.n_valid !== undefined ? frdItem.n_valid : 0) + '/' + (frdItem.n_paired !== undefined ? frdItem.n_paired : 0) + ')') : '';
+            return '<div class="fd-dlg-list-row">' +
+              '<span class="fd-dlg-list-name">' + esc(CN_TASK_LABELS[tid] || tid) + '</span>' +
+              '<span class="fd-dlg-list-val">' + esc(valText) + (subText ? '<span class="fd-dlg-list-sub">' + esc(subText) + '</span>' : '') + '</span>' +
+            '</div>';
+          }).join('');
+          body += '<div class="fd-dlg-kv">' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">首次响应延迟（9 类均值）</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.first_response_delay_mean) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">有效正差值样本</div><div class="fd-dlg-kv-v">' + esc(totalPaired ? (totalValid + ' / ' + totalPaired) : '—') + '</div></div>' +
+          '</div>' +
+          '<div class="fd-dlg-section-title">子场景拆解（覆盖 ' + esc(cov.frd_scenarios || 0) + '/9 类，第三方人声合并计入）</div>' +
+          '<div class="fd-dlg-list">' + frdRowsHtml + '</div>';
+        } else if (r.id === ROW_CN_SUM_RESP || r.id === ROW_CN_SUM_STOP) {
+          var isStop = r.id === ROW_CN_SUM_STOP;
+          var aggVal = isStop ? s.stop_latency_mean : s.resp_latency_mean;
+          var meanKey = isStop ? 'stop_mean' : 'resp_mean';
+          var p50Key = isStop ? 'stop_p50' : 'resp_p50';
+          var timingRowsHtml = CN_INT_TASK_IDS.map(function (tid) {
+            var tmItem = tasksMap[tid] && tasksMap[tid].timing;
+            var meanText = tmItem ? (fmtSec(tmItem[meanKey]) || '—') : '';
+            var p50Text = tmItem ? (fmtSec(tmItem[p50Key]) || '—') : '';
+            var valText = (tmItem && (meanText !== '—' || p50Text !== '—')) ? (meanText + ' / ' + p50Text) : '— 缺失';
+            var nText = tmItem && tmItem.n !== undefined ? ('n=' + tmItem.n) : '';
+            return '<div class="fd-dlg-list-row">' +
+              '<span class="fd-dlg-list-name">' + esc(CN_TASK_LABELS[tid] || tid) + '</span>' +
+              '<span class="fd-dlg-list-val">' + esc(valText) + (nText ? '<span class="fd-dlg-list-sub">' + esc(nText) + '</span>' : '') + '</span>' +
+            '</div>';
+          }).join('');
+          body += '<div class="fd-dlg-kv">' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">' + esc(isStop ? '停播延迟（5 类打断）' : '响应延迟（5 类打断）') + '</div><div class="fd-dlg-kv-v">' + esc(fmtSec(aggVal) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">覆盖分量</div><div class="fd-dlg-kv-v">' + esc((cov.timing_int_tasks || 0) + ' / 5 类打断') + '</div></div>' +
+          '</div>' +
+          '<div class="fd-dlg-section-title">5 类打断拆解（mean / p50）</div>' +
+          '<div class="fd-dlg-list">' + timingRowsHtml + '</div>';
+        } else if (r.id === ROW_CN_SUM_INT) {
+          var intRowsHtml = CN_INT_TASK_IDS.map(function (tid) {
+            var bhItem = tasksMap[tid] && tasksMap[tid].behavior;
+            var hasResp = bhItem && typeof bhItem.C_RESPOND === 'number' && Number.isFinite(bhItem.C_RESPOND);
+            var valText = hasResp ? fmtPct(bhItem.C_RESPOND, true) : '— 缺失';
+            var subParts = [];
+            if (bhItem && typeof bhItem.C_RESUME === 'number' && Number.isFinite(bhItem.C_RESUME)) {
+              subParts.push('续讲 ' + fmtPct(bhItem.C_RESUME, true));
+            }
+            if (bhItem && bhItem.n !== undefined) {
+              subParts.push('n=' + bhItem.n);
+            }
+            return '<div class="fd-dlg-list-row">' +
+              '<span class="fd-dlg-list-name">' + esc(CN_TASK_LABELS[tid] || tid) + '</span>' +
+              '<span class="fd-dlg-list-val">' + esc(valText) + (subParts.length ? '<span class="fd-dlg-list-sub">' + esc(subParts.join(' · ')) + '</span>' : '') + '</span>' +
+            '</div>';
+          }).join('');
+          body += '<div class="fd-dlg-kv">' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">主动打断 Int（5 类均值）</div><div class="fd-dlg-kv-v">' + esc(fmtPct(s.int_score, false) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">覆盖分量</div><div class="fd-dlg-kv-v">' + esc((cov.int_tasks || 0) + ' / 5 类打断') + '</div></div>' +
+          '</div>' +
+          '<div class="fd-dlg-section-title">5 类打断拆解（回应率 C_RESPOND）</div>' +
+          '<div class="fd-dlg-list">' + intRowsHtml + '</div>';
+        } else {
+          body += '<div class="fd-dlg-kv">' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">主动打断 Int</div><div class="fd-dlg-kv-v">' + esc(fmtPct(s.int_score, false) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">抗干扰 Rej</div><div class="fd-dlg-kv-v">' + esc(fmtPct(s.rej_score, false) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">综合时延 Total Delay</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.total_delay_mean) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">停播延迟（5 类打断）</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.stop_latency_mean) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">响应延迟（5 类打断）</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.resp_latency_mean) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box"><div class="fd-dlg-kv-k">首次响应延迟</div><div class="fd-dlg-kv-v">' + esc(fmtSec(s.first_response_delay_mean) || '— 缺失') + '</div></div>' +
+            '<div class="fd-dlg-kv-box fd-dlg-kv-wide"><div class="fd-dlg-kv-k">覆盖分量</div><div class="fd-dlg-kv-v">' + esc((cov.int_tasks || 0) + '/5 打断 · ' + (cov.rej_scenarios || 0) + '/4 抗干扰 · ' + (cov.timing_int_tasks || 0) + '/5 时延 · ' + (cov.frd_scenarios || 0) + '/9 FRD') + '</div></div>' +
+          '</div>';
+        }
       }
     } else {
       if (r.taskId && entry.v1_5 && entry.v1_5[r.taskId]) {
