@@ -17,6 +17,7 @@
   var DEFAULT_DAILY_DAYS = 7;
   var DEFAULT_DAILY_PAGE_SIZE = 6;
   var DEFAULT_CHART_METRIC = 'e2e_ms';
+  var AB_COMP_PREFIX = 'comp:';
   var METRIC_BARGE_E2E = 'barge_e2e_ms';
   var TOOLTIP_FALLBACK_WIDTH = 190;
   var XIAOZHI_LISTEN_MODES = { auto: true, realtime: true, manual: true };
@@ -489,6 +490,84 @@
     return absDiff >= AB_RATE_SEVERE_DIFF_PP ? 'cell-tone-bad' : 'cell-tone-warn';
   }
 
+  function isCompAbKey(key) {
+    return typeof key === 'string' && key.indexOf(AB_COMP_PREFIX) === 0;
+  }
+
+  function compIdFromAbKey(key) {
+    return isCompAbKey(key) ? key.slice(AB_COMP_PREFIX.length) : '';
+  }
+
+  function parsePickAttr(val) {
+    var s = String(val || '');
+    var sep = s.indexOf(':');
+    var proto = sep >= 0 ? s.slice(0, sep) : s;
+    var raw = sep >= 0 ? s.slice(sep + 1) : '';
+    return { proto: proto, key: isCompAbKey(raw) ? raw : parseInt(raw, 10) };
+  }
+
+  function pickAbKey(ab, key) {
+    if (ab[0] === key) return [ab[1], null];
+    if (ab[1] === key) return [ab[0], null];
+    if (ab[0] === null) return [key, null];
+    if (ab[1] === null) {
+      if (typeof ab[0] === 'number' && typeof key === 'number') {
+        return ab[0] < key ? [ab[0], key] : [key, ab[0]];
+      }
+      return [ab[0], key];
+    }
+    return [ab[0], key];
+  }
+
+  function resolveAbColumn(proto, key, rows, latestRow, objId, competitors, showComp, isDaily) {
+    if (key === null || key === undefined) return null;
+    if (isCompAbKey(key)) {
+      if (!showComp || !latestRow) return null;
+      var cid = compIdFromAbKey(key);
+      var comp = (competitors || []).find(function (c) { return c.id === cid; });
+      if (!comp) return null;
+      var compName = String(comp.name || cid);
+      var refVer = isDaily ? latestRow.label : latestRow.version;
+      return {
+        key: key,
+        isComp: true,
+        compId: cid,
+        label: compName,
+        slotLabel: compName + (refVer ? '（' + refVer + ' 同批）' : ''),
+        getMetric: function (mId) {
+          return (latestRow[proto] && latestRow[proto].metrics && latestRow[proto].metrics[cid])
+            ? latestRow[proto].metrics[cid][mId]
+            : null;
+        }
+      };
+    }
+    if (typeof key === 'number' && rows[key]) {
+      var r = rows[key];
+      var failed = isDaily && isDailyFailedStatus(r[proto].status);
+      var lbl = isDaily ? r.label : r.version;
+      var slotLbl = isDaily ? (r.label + (r.scheduledTime ? ' (' + r.scheduledTime + ')' : '')) : r.version;
+      return {
+        key: key,
+        isComp: false,
+        idx: key,
+        label: lbl,
+        slotLabel: slotLbl,
+        getMetric: function (mId) {
+          return (!failed && r[proto] && r[proto].metrics && r[proto].metrics[objId])
+            ? r[proto].metrics[objId][mId]
+            : null;
+        }
+      };
+    }
+    return null;
+  }
+
+  function isAbColVisible(col, visible, showComp) {
+    if (!col) return false;
+    if (col.isComp) return !!showComp;
+    return visible.some(function (item) { return item.origIdx === col.idx; });
+  }
+
   function showToast(msg) {
     var el = document.getElementById('toast');
     if (!el) return;
@@ -578,12 +657,42 @@
             var targetProtos = (state.tab === 'xiaozhi' || state.tab === 'realtime') ? [state.tab] : PROTOCOL_ORDER;
             targetProtos.forEach(function (proto) {
               var list = getProtocolReleases(proto);
-              var idxA = list.findIndex(function (r) { return r.version === abParts[0]; });
-              var idxB = list.findIndex(function (r) { return r.version === abParts[1]; });
-              if (idxA >= 0 && idxB >= 0) {
-                state.ab[proto] = [idxA, idxB];
-                if (proto === state.tab && state.pageSize > 0) {
-                  state.page = Math.floor((list.length - 1 - idxB) / state.pageSize) + 1;
+              if (!list.length) return;
+              var meta = getObjectMeta(proto);
+              var prims = meta.primary.length ? meta.primary : meta.competitors;
+              var curObj = prims.find(function (o) { return o.id === state.primaryObj[proto]; }) || prims[0] || { id: '' };
+              var compParts = abParts.filter(isCompAbKey).map(compIdFromAbKey);
+              var comps = selectCompetitors(meta, curObj);
+              var hasAllComps = function (listC) {
+                return compParts.every(function (cid) { return listC.some(function (c) { return c.id === cid; }); });
+              };
+              var resolvedObjId = curObj.id;
+              if (compParts.length > 0 && !hasAllComps(comps)) {
+                var altObj = prims.find(function (o) {
+                  return o.id !== curObj.id && hasAllComps(selectCompetitors(meta, o));
+                });
+                if (altObj) {
+                  resolvedObjId = altObj.id;
+                  comps = selectCompetitors(meta, altObj);
+                }
+              }
+              var resolvePart = function (part) {
+                if (isCompAbKey(part)) {
+                  var cid = compIdFromAbKey(part);
+                  return comps.some(function (c) { return c.id === cid; }) ? part : null;
+                }
+                var idx = list.findIndex(function (r) { return r.version === part; });
+                return idx >= 0 ? idx : null;
+              };
+              var keyA = resolvePart(abParts[0]);
+              var keyB = resolvePart(abParts[1]);
+              if (keyA !== null && keyB !== null) {
+                if (resolvedObjId) state.primaryObj[proto] = resolvedObjId;
+                state.ab[proto] = [keyA, keyB];
+                if (isCompAbKey(keyA) || isCompAbKey(keyB)) state.showCompetitors = true;
+                var pageIdx = typeof keyB === 'number' ? keyB : (typeof keyA === 'number' ? keyA : -1);
+                if (proto === state.tab && state.pageSize > 0 && pageIdx >= 0) {
+                  state.page = Math.floor((list.length - 1 - pageIdx) / state.pageSize) + 1;
                 }
                 matchedAb = true;
               }
@@ -649,15 +758,29 @@
             u.searchParams.delete('days');
             var rels = getProtocolReleases(state.tab);
             var curAb = state.ab[state.tab];
-            if (curAb && curAb[0] !== null && curAb[1] !== null && rels[curAb[0]] && rels[curAb[1]]) {
-              if (rels.length >= 2 && curAb[0] === rels.length - 2 && curAb[1] === rels.length - 1) {
-                u.searchParams.set('ab', 'latest');
-                u.searchParams.delete('ver');
-              } else if (curAb[1] === curAb[0] + 1) {
-                u.searchParams.set('ver', rels[curAb[1]].version);
-                u.searchParams.delete('ab');
+            var metaU = getObjectMeta(state.tab);
+            var primU = metaU.primary.length ? metaU.primary : metaU.competitors;
+            var objU = primU.find(function (o) { return o.id === state.primaryObj[state.tab]; }) || primU[0] || { id: '' };
+            var compsU = selectCompetitors(metaU, objU);
+            var latestU = rels.length ? rels[rels.length - 1] : null;
+            var colAU = curAb ? resolveAbColumn(state.tab, curAb[0], rels, latestU, objU.id, compsU, state.showCompetitors, false) : null;
+            var colBU = curAb ? resolveAbColumn(state.tab, curAb[1], rels, latestU, objU.id, compsU, state.showCompetitors, false) : null;
+            if (colAU && colBU) {
+              if (!colAU.isComp && !colBU.isComp) {
+                if (rels.length >= 2 && colAU.idx === rels.length - 2 && colBU.idx === rels.length - 1) {
+                  u.searchParams.set('ab', 'latest');
+                  u.searchParams.delete('ver');
+                } else if (colBU.idx === colAU.idx + 1) {
+                  u.searchParams.set('ver', rels[colBU.idx].version);
+                  u.searchParams.delete('ab');
+                } else {
+                  u.searchParams.set('ab', rels[colAU.idx].version + ',' + rels[colBU.idx].version);
+                  u.searchParams.delete('ver');
+                }
               } else {
-                u.searchParams.set('ab', rels[curAb[0]].version + ',' + rels[curAb[1]].version);
+                var tokA = colAU.isComp ? colAU.key : rels[colAU.idx].version;
+                var tokB = colBU.isComp ? colBU.key : rels[colBU.idx].version;
+                u.searchParams.set('ab', tokA + ',' + tokB);
                 u.searchParams.delete('ver');
               }
             } else {
@@ -1016,12 +1139,17 @@
     '</section>';
 
     var showComp = state.showCompetitors && activeCompetitors.length > 0;
+    var colA = resolveAbColumn(proto, idxA, releases, latest, objId, activeCompetitors, showComp, false);
+    var colB = resolveAbColumn(proto, idxB, releases, latest, objId, activeCompetitors, showComp, false);
+    if (!colA && colB) { colA = colB; colB = null; }
+    idxA = colA ? colA.key : null;
+    idxB = colB ? colB.key : null;
+    state.ab[proto] = [idxA, idxB];
+
     var matrixDefs = defs.filter(function (d) { return d.matrix !== false; });
     var activeDefs = filterActiveMetricDefs(matrixDefs, visible, latest, proto, objId, activeCompetitors, showComp);
     var latestIdx = releases.length - 1;
-    var abFocus = idxA !== null && idxB !== null &&
-      visible.some(function (item) { return item.origIdx === idxA; }) &&
-      visible.some(function (item) { return item.origIdx === idxB; });
+    var abFocus = !!(colA && colB && isAbColVisible(colA, visible, showComp) && isAbColVisible(colB, visible, showComp));
     // visible 为空时（无匹配版本）同样隐藏，避免空表旁残留口径说明行。
     var hasCompareColumns = visible.length > 0 && (
       showComp || visible.some(function (item) { return item.origIdx !== latestIdx; })
@@ -1033,7 +1161,7 @@
       ? '<p class="matrix-note">' + matrixNoteText + '</p>'
       : '';
 
-    html += renderABSummaryBar(proto, releases, objId, activeDefs, idxA, idxB);
+    html += renderABSummaryBar(proto, releases, activeCompetitors, showComp, activeDefs, colA, colB);
 
     html += '<section class="card">' +
       '<div class="card-heading">' +
@@ -1041,32 +1169,32 @@
         '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
       '</div>' +
       matrixNoteHtml +
-      renderMatrixTable(proto, releases, visible, objInfo, activeCompetitors, activeDefs, idxA, idxB, abFocus) +
+      renderMatrixTable(proto, releases, visible, objInfo, activeCompetitors, activeDefs, colA, colB, abFocus) +
     '</section>';
 
     html += renderTrendSection(proto, releases, objInfo, activeCompetitors, defs);
     return html;
   }
 
-  function renderABSummaryBar(proto, releases, objId, activeDefs, idxA, idxB) {
-    if (releases.length < 2) return '';
-    if (idxA === null && idxB === null) {
+  function renderABSummaryBar(proto, releases, competitors, showComp, activeDefs, colA, colB) {
+    var totalCols = releases.length + (showComp ? competitors.length : 0);
+    if (totalCols < 2) return '';
+    if (!colA && !colB) {
       return '<div class="comparison-strip idle">' +
-        '<span>点击任意两列版本表头进行 A / B 对比</span>' +
-        '<button type="button" class="tool-btn" data-ab-action="latest:' + esc(proto) + '">对比最近两版</button>' +
+        '<span>点击任意两列表头进行 A / B 对比</span>' +
+        (releases.length >= 2 ? '<button type="button" class="tool-btn" data-ab-action="latest:' + esc(proto) + '">对比最近两版</button>' : '') +
       '</div>';
     }
-    if (idxA !== null && idxB === null) {
+    if (colA && !colB) {
       return '<div class="comparison-strip">' +
-        '<div class="ab-slots"><span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(releases[idxA].version) + '</strong> <span style="color:var(--muted)">再点一列设为 B</span></div>' +
+        '<div class="ab-slots"><span class="ab-tag ab-tag-a">A</span> <strong class="' + (colA.isComp ? '' : 'mono') + '">' + esc(colA.slotLabel) + '</strong> <span style="color:var(--muted)">再点一列设为 B</span></div>' +
         '<button type="button" class="tool-btn" data-ab-action="clear:' + esc(proto) + '">清除</button>' +
       '</div>';
     }
-    var rA = releases[idxA], rB = releases[idxB];
     var good = 0, bad = 0, flat = 0, na = 0;
     activeDefs.forEach(function (m) {
-      var mA = rA[proto].metrics && rA[proto].metrics[objId] ? rA[proto].metrics[objId][m.id] : null;
-      var mB = rB[proto].metrics && rB[proto].metrics[objId] ? rB[proto].metrics[objId][m.id] : null;
+      var mA = colA.getMetric(m.id);
+      var mB = colB.getMetric(m.id);
       var res = calcDelta(m, mA, mB);
       if (res.verdict === 'good') good++;
       else if (res.verdict === 'bad') bad++;
@@ -1075,9 +1203,9 @@
     });
     return '<div class="comparison-strip">' +
       '<div class="ab-slots">' +
-        '<span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(rA.version) + '</strong>' +
+        '<span class="ab-tag ab-tag-a">A</span> <strong class="' + (colA.isComp ? '' : 'mono') + '">' + esc(colA.slotLabel) + '</strong>' +
         '<span>→</span>' +
-        '<span class="ab-tag ab-tag-b">B</span> <strong class="mono">' + esc(rB.version) + '</strong>' +
+        '<span class="ab-tag ab-tag-b">B</span> <strong class="' + (colB.isComp ? '' : 'mono') + '">' + esc(colB.slotLabel) + '</strong>' +
       '</div>' +
       '<div class="ab-stats">' +
         '<span class="pill ' + (good > 0 ? 'pill-green' : 'pill-neutral') + '">改善 ' + good + '</span>' +
@@ -1114,10 +1242,12 @@
     return active.length > 0 ? active : defs;
   }
 
-  function renderMatrixTable(proto, releases, visible, objInfo, competitors, activeDefs, idxA, idxB, abFocus) {
+  function renderMatrixTable(proto, releases, visible, objInfo, competitors, activeDefs, colA, colB, abFocus) {
     if (visible.length === 0) {
       return '<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px">无匹配版本</div>';
     }
+    var keyA = colA ? colA.key : null;
+    var keyB = colB ? colB.key : null;
     var objId = objInfo.id;
     var baseBrand = primaryBrandName(objInfo);
     var latestIdx = releases.length - 1;
@@ -1136,10 +1266,10 @@
     visible.forEach(function (item) {
       var r = item.release, idx = item.origIdx;
       var cls = [];
-      if (idx === idxA) cls.push('selected-a');
-      if (idx === idxB) cls.push('selected-b');
-      if (abFocus && idx !== idxA && idx !== idxB) cls.push('col-dim');
-      var abMark = idx === idxA ? '<span class="ab-tag ab-tag-a">A</span>' : (idx === idxB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
+      if (idx === keyA) cls.push('selected-a');
+      if (idx === keyB) cls.push('selected-b');
+      if (abFocus && idx !== keyA && idx !== keyB) cls.push('col-dim');
+      var abMark = idx === keyA ? '<span class="ab-tag ab-tag-a">A</span>' : (idx === keyB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
       var issueHref = safeHref(r.issue_url);
       var reportHref = safeHref(r[proto].report_url);
       var linkParts = [];
@@ -1160,14 +1290,22 @@
 
     if (showComp) {
       competitors.forEach(function (c, cIdx) {
-        var compHdrCls = [];
+        var compKey = AB_COMP_PREFIX + c.id;
+        var isA = compKey === keyA;
+        var isB = compKey === keyB;
+        var compHdrCls = ['col-comp-hdr'];
         if (cIdx === 0) compHdrCls.push('col-competitor');
-        if (abFocus) compHdrCls.push('col-dim');
+        if (isA) compHdrCls.push('selected-a');
+        if (isB) compHdrCls.push('selected-b');
+        if (abFocus && !isA && !isB) compHdrCls.push('col-dim');
+        var abMark = isA ? '<span class="ab-tag ab-tag-a">A</span>' : (isB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
         var compLabel = String(c.name || '');
-        html += '<th class="' + compHdrCls.join(' ') + '"' + (abFocus ? '' : ' style="background:#F7FAFE"') + '>' +
-          '<div class="col-comp-name" title="' + esc(compLabel) + '">' + esc(compLabel) + '</div>' +
-          '<div class="col-date">' + esc(latest.version) + ' 同批</div>' +
-          '<div class="col-vs">vs ' + esc(baseBrand) + '</div>' +
+        html += '<th class="' + compHdrCls.join(' ') + '">' +
+          '<button type="button" class="col-release-btn" data-pick-ver="' + esc(proto + ':' + compKey) + '" title="点击设为 A / B 对比">' +
+            '<span class="col-comp-row">' + abMark + '<span class="col-comp-name" title="' + esc(compLabel) + '">' + esc(compLabel) + '</span></span>' +
+            '<span class="col-date">' + esc(latest.version) + ' 同批</span>' +
+            (abFocus ? '' : '<span class="col-vs">vs ' + esc(baseBrand) + '</span>') +
+          '</button>' +
         '</th>';
       });
     }
@@ -1199,6 +1337,7 @@
       var rowStats = abFocus ? null : computeRowStats(m, visible, latest, proto, objId, showComp ? competitors : []);
       var linxdLatest = latest[proto].metrics && latest[proto].metrics[objId] ? latest[proto].metrics[objId][m.id] : null;
       var hasLatestVal = !!(linxdLatest && linxdLatest.val !== null && linxdLatest.val !== undefined);
+      var cellAVal = abFocus && colA ? colA.getMetric(m.id) : null;
 
       visible.forEach(function (item) {
         var r = item.release, idx = item.origIdx;
@@ -1206,14 +1345,13 @@
         var subText = '';
         var tone = '';
         if (abFocus) {
-          if (idx === idxA) {
+          if (idx === keyA) {
             if (!cObj || cObj.val === null || cObj.val === undefined) {
               tone = 'cell-tone-muted';
             }
-          } else if (idx === idxB) {
-            var prevCell = releases[idxA][proto].metrics && releases[idxA][proto].metrics[objId] ? releases[idxA][proto].metrics[objId][m.id] : null;
-            var d = calcDelta(m, prevCell, cObj);
-            tone = abToneClass(m, prevCell, cObj, d);
+          } else if (idx === keyB) {
+            var d = calcDelta(m, cellAVal, cObj);
+            tone = abToneClass(m, cellAVal, cObj, d);
             subText = (cObj && cObj.val !== null && cObj.val !== undefined && d.text) ? d.text : '';
           }
         } else {
@@ -1224,13 +1362,13 @@
           }
         }
         var cls = ['data-cell'];
-        if (abFocus && idx !== idxA && idx !== idxB) {
+        if (abFocus && idx !== keyA && idx !== keyB) {
           cls.push('col-dim');
         } else if (tone) {
           cls.push(tone);
         }
-        if (idx === idxA) cls.push('selected-a');
-        if (idx === idxB) cls.push('selected-b');
+        if (idx === keyA) cls.push('selected-a');
+        if (idx === keyB) cls.push('selected-b');
         html += '<td class="' + cls.join(' ') + '" data-cell="' + esc(proto + ':' + idx + ':' + objId + ':' + m.id) + '">' +
           '<div class="cell-val">' + esc(formatVal(cObj, m.unit)) + '</div>' +
           (subText ? '<div class="cell-sub">' + esc(subText) + '</div>' : '') +
@@ -1239,11 +1377,23 @@
 
       if (showComp) {
         competitors.forEach(function (c, cIdx) {
+          var compKey = AB_COMP_PREFIX + c.id;
+          var isA = compKey === keyA;
+          var isB = compKey === keyB;
           var compObj = latest[proto].metrics && latest[proto].metrics[c.id] ? latest[proto].metrics[c.id][m.id] : null;
           var cls = ['data-cell'];
           var gapText = '';
           if (abFocus) {
-            cls.push('col-dim');
+            if (!isA && !isB) {
+              cls.push('col-dim');
+            } else if (isA) {
+              if (!compObj || compObj.val === null || compObj.val === undefined) cls.push('cell-tone-muted');
+            } else if (isB) {
+              var dComp = calcDelta(m, cellAVal, compObj);
+              var abCompTone = abToneClass(m, cellAVal, compObj, dComp);
+              if (abCompTone) cls.push(abCompTone);
+              gapText = (compObj && compObj.val !== null && compObj.val !== undefined && dComp.text) ? dComp.text : '';
+            }
           } else {
             var compTone = cellToneClass(m, compObj, rowStats);
             if (compTone) cls.push(compTone);
@@ -1254,6 +1404,8 @@
             }
           }
           if (cIdx === 0) cls.push('col-competitor');
+          if (isA) cls.push('selected-a');
+          if (isB) cls.push('selected-b');
           html += '<td class="' + cls.join(' ') + '" data-cell="' + esc(proto + ':' + latestIdx + ':' + c.id + ':' + m.id) + '">' +
             '<div class="cell-val">' + esc(formatVal(compObj, m.unit)) + '</div>' +
             (gapText ? '<div class="cell-sub">' + esc(gapText) + '</div>' : '') +
@@ -1444,18 +1596,16 @@
       '</div>' +
     '</section>';
 
-    var ab = state.dailyAb[proto];
-    var idxA = ab[0], idxB = ab[1];
-    if (idxA !== null && !rangeRuns[idxA]) idxA = null;
-    if (idxB !== null && !rangeRuns[idxB]) idxB = null;
-    state.dailyAb[proto] = [idxA, idxB];
-
     var showComp = state.showCompetitors && activeCompetitors.length > 0;
+    var ab = state.dailyAb[proto];
+    var colA = resolveAbColumn(proto, ab[0], rangeRuns, latestValid.run, objId, activeCompetitors, showComp, true);
+    var colB = resolveAbColumn(proto, ab[1], rangeRuns, latestValid.run, objId, activeCompetitors, showComp, true);
+    if (!colA && colB) { colA = colB; colB = null; }
+    state.dailyAb[proto] = [colA ? colA.key : null, colB ? colB.key : null];
+
     var matrixDefs = defs.filter(function (d) { return d.matrix !== false; });
     var activeDefs = filterActiveMetricDefs(matrixDefs, visible, latestValid.run, proto, objId, activeCompetitors, showComp);
-    var abFocus = idxA !== null && idxB !== null &&
-      visible.some(function (item) { return item.origIdx === idxA; }) &&
-      visible.some(function (item) { return item.origIdx === idxB; });
+    var abFocus = !!(colA && colB && isAbColVisible(colA, visible, showComp) && isAbColVisible(colB, visible, showComp));
     var hasCompareColumns = visible.length > 0 && (
       showComp || visible.some(function (item) { return item.origIdx !== latestValid.idx; })
     );
@@ -1480,7 +1630,7 @@
       }
     });
 
-    html += renderDailyABBar(proto, rangeRuns, objId, activeDefs, idxA, idxB);
+    html += renderDailyABBar(proto, rangeRuns, activeCompetitors, showComp, activeDefs, colA, colB);
 
     html += '<section class="card">' +
       '<div class="card-heading">' +
@@ -1488,35 +1638,37 @@
         '<div class="rank-legend" aria-label="色阶图例"><span>优</span><i class="swatch-good"></i><i class="swatch-base"></i><i class="swatch-warn"></i><i class="swatch-bad"></i><span>差</span></div>' +
       '</div>' +
       matrixNoteHtml +
-      renderDailyMatrixTable(proto, rangeRuns, visible, latestValid.idx, objInfo, activeCompetitors, activeDefs, idxA, idxB, abFocus, releaseTagByRunIdx) +
+      renderDailyMatrixTable(proto, rangeRuns, visible, latestValid.idx, objInfo, activeCompetitors, activeDefs, colA, colB, abFocus, releaseTagByRunIdx) +
     '</section>';
 
     html += renderDailyTrendSection(proto, filteredRunsOnly, objInfo, activeCompetitors, defs, releaseMarks);
     return html;
   }
 
-  function renderDailyABBar(proto, runs, objId, activeDefs, idxA, idxB) {
-    if (runs.length < 2) return '';
-    if (idxA === null && idxB === null) {
+  function renderDailyABBar(proto, runs, competitors, showComp, activeDefs, colA, colB) {
+    var totalCols = runs.length + (showComp ? competitors.length : 0);
+    if (totalCols < 2) return '';
+    if (!colA && !colB) {
       return '<div class="comparison-strip idle">' +
-        '<span>点击任意两列定时批次表头进行 A / B 对比</span>' +
-        '<div class="ab-quick-actions">' +
-          '<button type="button" class="tool-btn" data-daily-ab="peak-diff:' + esc(proto) + '">对比同日峰谷</button>' +
-          '<button type="button" class="tool-btn" data-daily-ab="off-peak-last2:' + esc(proto) + '">对比两日低峰</button>' +
-        '</div>' +
+        '<span>点击任意两列表头进行 A / B 对比</span>' +
+        (runs.length >= 2
+          ? '<div class="ab-quick-actions">' +
+              '<button type="button" class="tool-btn" data-daily-ab="peak-diff:' + esc(proto) + '">对比同日峰谷</button>' +
+              '<button type="button" class="tool-btn" data-daily-ab="off-peak-last2:' + esc(proto) + '">对比两日低峰</button>' +
+            '</div>'
+          : '') +
       '</div>';
     }
-    if (idxA !== null && idxB === null) {
+    if (colA && !colB) {
       return '<div class="comparison-strip">' +
-        '<div class="ab-slots"><span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(runs[idxA].label) + '</strong> <span style="color:var(--muted)">再点一列设为 B</span></div>' +
+        '<div class="ab-slots"><span class="ab-tag ab-tag-a">A</span> <strong class="' + (colA.isComp ? '' : 'mono') + '">' + esc(colA.slotLabel) + '</strong> <span style="color:var(--muted)">再点一列设为 B</span></div>' +
         '<button type="button" class="tool-btn" data-daily-ab="clear:' + esc(proto) + '">清除</button>' +
       '</div>';
     }
-    var rA = runs[idxA], rB = runs[idxB];
     var good = 0, bad = 0, flat = 0, na = 0;
     activeDefs.forEach(function (m) {
-      var mA = rA[proto].metrics && rA[proto].metrics[objId] ? rA[proto].metrics[objId][m.id] : null;
-      var mB = rB[proto].metrics && rB[proto].metrics[objId] ? rB[proto].metrics[objId][m.id] : null;
+      var mA = colA.getMetric(m.id);
+      var mB = colB.getMetric(m.id);
       var res = calcDelta(m, mA, mB);
       if (res.verdict === 'good') good++;
       else if (res.verdict === 'bad') bad++;
@@ -1525,9 +1677,9 @@
     });
     return '<div class="comparison-strip">' +
       '<div class="ab-slots">' +
-        '<span class="ab-tag ab-tag-a">A</span> <strong class="mono">' + esc(rA.label) + (rA.scheduledTime ? ' (' + esc(rA.scheduledTime) + ')' : '') + '</strong>' +
+        '<span class="ab-tag ab-tag-a">A</span> <strong class="' + (colA.isComp ? '' : 'mono') + '">' + esc(colA.slotLabel) + '</strong>' +
         '<span>→</span>' +
-        '<span class="ab-tag ab-tag-b">B</span> <strong class="mono">' + esc(rB.label) + (rB.scheduledTime ? ' (' + esc(rB.scheduledTime) + ')' : '') + '</strong>' +
+        '<span class="ab-tag ab-tag-b">B</span> <strong class="' + (colB.isComp ? '' : 'mono') + '">' + esc(colB.slotLabel) + '</strong>' +
       '</div>' +
       '<div class="ab-stats">' +
         '<span class="pill ' + (good > 0 ? 'pill-green' : 'pill-neutral') + '">改善 ' + good + '</span>' +
@@ -1539,10 +1691,12 @@
     '</div>';
   }
 
-  function renderDailyMatrixTable(proto, runs, visible, latestIdx, objInfo, competitors, activeDefs, idxA, idxB, abFocus, releaseTagByRunIdx) {
+  function renderDailyMatrixTable(proto, runs, visible, latestIdx, objInfo, competitors, activeDefs, colA, colB, abFocus, releaseTagByRunIdx) {
     if (visible.length === 0) {
       return '<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px">无匹配定时批次</div>';
     }
+    var keyA = colA ? colA.key : null;
+    var keyB = colB ? colB.key : null;
     var objId = objInfo.id;
     var baseBrand = primaryBrandName(objInfo);
     var latest = runs[latestIdx];
@@ -1560,10 +1714,10 @@
     visible.forEach(function (item) {
       var r = item.release, idx = item.origIdx;
       var cls = [];
-      if (idx === idxA) cls.push('selected-a');
-      if (idx === idxB) cls.push('selected-b');
-      if (abFocus && idx !== idxA && idx !== idxB) cls.push('col-dim');
-      var abMark = idx === idxA ? '<span class="ab-tag ab-tag-a">A</span>' : (idx === idxB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
+      if (idx === keyA) cls.push('selected-a');
+      if (idx === keyB) cls.push('selected-b');
+      if (abFocus && idx !== keyA && idx !== keyB) cls.push('col-dim');
+      var abMark = idx === keyA ? '<span class="ab-tag ab-tag-a">A</span>' : (idx === keyB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
       var failed = isDailyFailedStatus(r[proto].status);
       var slotCls = failed ? 'slot-failed' : (r.slot === SLOT_PEAK ? 'slot-peak' : 'slot-off-peak');
       var slotText = failed ? (r.slotLabel + ' 失败') : (r.slotLabel + (r.scheduledTime ? ' ' + r.scheduledTime : ''));
@@ -1584,14 +1738,22 @@
 
     if (showComp) {
       competitors.forEach(function (c, cIdx) {
-        var compHdrCls = [];
+        var compKey = AB_COMP_PREFIX + c.id;
+        var isA = compKey === keyA;
+        var isB = compKey === keyB;
+        var compHdrCls = ['col-comp-hdr'];
         if (cIdx === 0) compHdrCls.push('col-competitor');
-        if (abFocus) compHdrCls.push('col-dim');
+        if (isA) compHdrCls.push('selected-a');
+        if (isB) compHdrCls.push('selected-b');
+        if (abFocus && !isA && !isB) compHdrCls.push('col-dim');
+        var abMark = isA ? '<span class="ab-tag ab-tag-a">A</span>' : (isB ? '<span class="ab-tag ab-tag-b">B</span>' : '');
         var compLabel = String(c.name || '');
-        html += '<th class="' + compHdrCls.join(' ') + '"' + (abFocus ? '' : ' style="background:#F7FAFE"') + '>' +
-          '<div class="col-comp-name" title="' + esc(compLabel) + '">' + esc(compLabel) + '</div>' +
-          '<div class="col-date">' + esc(latest.label) + ' 同批</div>' +
-          '<div class="col-vs">vs ' + esc(baseBrand) + '</div>' +
+        html += '<th class="' + compHdrCls.join(' ') + '">' +
+          '<button type="button" class="col-release-btn" data-pick-daily="' + esc(proto + ':' + compKey) + '" title="点击设为 A / B 对比">' +
+            '<span class="col-comp-row">' + abMark + '<span class="col-comp-name" title="' + esc(compLabel) + '">' + esc(compLabel) + '</span></span>' +
+            '<span class="col-date">' + esc(latest.label) + ' 同批</span>' +
+            (abFocus ? '' : '<span class="col-vs">vs ' + esc(baseBrand) + '</span>') +
+          '</button>' +
         '</th>';
       });
     }
@@ -1619,6 +1781,7 @@
       var rowStats = abFocus ? null : computeRowStats(m, visible, latest, proto, objId, showComp ? competitors : []);
       var linxdLatest = latest[proto].metrics && latest[proto].metrics[objId] ? latest[proto].metrics[objId][m.id] : null;
       var hasLatestVal = !!(linxdLatest && linxdLatest.val !== null && linxdLatest.val !== undefined);
+      var cellAVal = abFocus && colA ? colA.getMetric(m.id) : null;
 
       visible.forEach(function (item) {
         var r = item.release, idx = item.origIdx;
@@ -1629,12 +1792,11 @@
         if (failed) {
           tone = 'cell-tone-muted';
         } else if (abFocus) {
-          if (idx === idxA) {
+          if (idx === keyA) {
             if (!cObj || cObj.val === null || cObj.val === undefined) tone = 'cell-tone-muted';
-          } else if (idx === idxB) {
-            var prevCell = runs[idxA][proto].metrics && runs[idxA][proto].metrics[objId] ? runs[idxA][proto].metrics[objId][m.id] : null;
-            var d = calcDelta(m, prevCell, cObj);
-            tone = abToneClass(m, prevCell, cObj, d);
+          } else if (idx === keyB) {
+            var d = calcDelta(m, cellAVal, cObj);
+            tone = abToneClass(m, cellAVal, cObj, d);
             subText = (cObj && cObj.val !== null && cObj.val !== undefined && d.text) ? d.text : '';
           }
         } else {
@@ -1645,10 +1807,10 @@
           }
         }
         var cls = ['data-cell'];
-        if (abFocus && idx !== idxA && idx !== idxB) cls.push('col-dim');
+        if (abFocus && idx !== keyA && idx !== keyB) cls.push('col-dim');
         else if (tone) cls.push(tone);
-        if (idx === idxA) cls.push('selected-a');
-        if (idx === idxB) cls.push('selected-b');
+        if (idx === keyA) cls.push('selected-a');
+        if (idx === keyB) cls.push('selected-b');
         var valDisplay = failed ? '批次失败' : formatVal(cObj, m.unit);
         html += '<td class="' + cls.join(' ') + '" data-daily-cell="' + esc(proto + ':' + idx + ':' + objId + ':' + m.id) + '">' +
           '<div class="cell-val">' + esc(valDisplay) + '</div>' +
@@ -1658,11 +1820,23 @@
 
       if (showComp) {
         competitors.forEach(function (c, cIdx) {
+          var compKey = AB_COMP_PREFIX + c.id;
+          var isA = compKey === keyA;
+          var isB = compKey === keyB;
           var compObj = latest[proto].metrics && latest[proto].metrics[c.id] ? latest[proto].metrics[c.id][m.id] : null;
           var cls = ['data-cell'];
           var gapText = '';
           if (abFocus) {
-            cls.push('col-dim');
+            if (!isA && !isB) {
+              cls.push('col-dim');
+            } else if (isA) {
+              if (!compObj || compObj.val === null || compObj.val === undefined) cls.push('cell-tone-muted');
+            } else if (isB) {
+              var dComp = calcDelta(m, cellAVal, compObj);
+              var abCompTone = abToneClass(m, cellAVal, compObj, dComp);
+              if (abCompTone) cls.push(abCompTone);
+              gapText = (compObj && compObj.val !== null && compObj.val !== undefined && dComp.text) ? dComp.text : '';
+            }
           } else {
             var compTone = cellToneClass(m, compObj, rowStats);
             if (compTone) cls.push(compTone);
@@ -1673,6 +1847,8 @@
             }
           }
           if (cIdx === 0) cls.push('col-competitor');
+          if (isA) cls.push('selected-a');
+          if (isB) cls.push('selected-b');
           html += '<td class="' + cls.join(' ') + '" data-daily-cell="' + esc(proto + ':' + latestIdx + ':' + c.id + ':' + m.id) + '">' +
             '<div class="cell-val">' + esc(formatVal(compObj, m.unit)) + '</div>' +
             (gapText ? '<div class="cell-sub">' + esc(gapText) + '</div>' : '') +
@@ -2444,19 +2620,23 @@
     });
     app.querySelectorAll('[data-pick-daily]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var parts = btn.getAttribute('data-pick-daily').split(':');
-        var proto = parts[0], idx = parseInt(parts[1], 10);
+        var picked = parsePickAttr(btn.getAttribute('data-pick-daily'));
+        var proto = picked.proto, key = picked.key;
         var rangeRuns = filterDailyRunsByDays(getProtocolDailyRuns(proto), state.dailyDays);
-        var ab = state.dailyAb[proto];
-        if (ab[0] === idx) state.dailyAb[proto] = [ab[1], null];
-        else if (ab[1] === idx) state.dailyAb[proto] = [ab[0], null];
-        else if (ab[0] === null) state.dailyAb[proto] = [idx, null];
-        else if (ab[1] === null) state.dailyAb[proto] = ab[0] < idx ? [ab[0], idx] : [idx, ab[0]];
-        else state.dailyAb[proto] = [ab[0], idx];
+        state.dailyAb[proto] = pickAbKey(state.dailyAb[proto], key);
         render();
         var cur = state.dailyAb[proto];
-        if (cur[0] !== null && cur[1] !== null && rangeRuns[cur[0]] && rangeRuns[cur[1]]) {
-          showToast(rangeRuns[cur[0]].label + ' → ' + rangeRuns[cur[1]].label);
+        if (cur[0] !== null && cur[1] !== null) {
+          var dMeta = getDailyObjectMeta(proto);
+          var dPrim = dMeta.primary.length ? dMeta.primary : dMeta.competitors;
+          var dObj = dPrim.find(function (o) { return o.id === state.primaryObj[proto]; }) || dPrim[0] || { id: '' };
+          var dComps = selectCompetitors(dMeta, dObj);
+          var latestValid = latestValidDailyRun(rangeRuns, proto, state.slotFilter === SLOT_ALL ? null : state.slotFilter) ||
+            latestValidDailyRun(rangeRuns, proto, null);
+          var latestRow = latestValid ? latestValid.run : (rangeRuns.length ? rangeRuns[rangeRuns.length - 1] : null);
+          var cA = resolveAbColumn(proto, cur[0], rangeRuns, latestRow, dObj.id, dComps, state.showCompetitors, true);
+          var cB = resolveAbColumn(proto, cur[1], rangeRuns, latestRow, dObj.id, dComps, state.showCompetitors, true);
+          if (cA && cB) showToast(cA.label + ' → ' + cB.label);
         }
       });
     });
@@ -2563,19 +2743,21 @@
     });
     app.querySelectorAll('[data-pick-ver]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var parts = btn.getAttribute('data-pick-ver').split(':');
-        var proto = parts[0], idx = parseInt(parts[1], 10);
+        var picked = parsePickAttr(btn.getAttribute('data-pick-ver'));
+        var proto = picked.proto, key = picked.key;
         var releases = getProtocolReleases(proto);
-        var ab = state.ab[proto];
-        if (ab[0] === idx) state.ab[proto] = [ab[1], null];
-        else if (ab[1] === idx) state.ab[proto] = [ab[0], null];
-        else if (ab[0] === null) state.ab[proto] = [idx, null];
-        else if (ab[1] === null) state.ab[proto] = ab[0] < idx ? [ab[0], idx] : [idx, ab[0]];
-        else state.ab[proto] = [ab[0], idx];
+        state.ab[proto] = pickAbKey(state.ab[proto], key);
         render();
         var cur = state.ab[proto];
-        if (cur[0] !== null && cur[1] !== null && releases[cur[0]] && releases[cur[1]]) {
-          showToast(releases[cur[0]].version + ' → ' + releases[cur[1]].version);
+        if (cur[0] !== null && cur[1] !== null) {
+          var meta = getObjectMeta(proto);
+          var prim = meta.primary.length ? meta.primary : meta.competitors;
+          var obj = prim.find(function (o) { return o.id === state.primaryObj[proto]; }) || prim[0] || { id: '' };
+          var comps = selectCompetitors(meta, obj);
+          var latestRow = releases.length ? releases[releases.length - 1] : null;
+          var cA = resolveAbColumn(proto, cur[0], releases, latestRow, obj.id, comps, state.showCompetitors, false);
+          var cB = resolveAbColumn(proto, cur[1], releases, latestRow, obj.id, comps, state.showCompetitors, false);
+          if (cA && cB) showToast(cA.label + ' → ' + cB.label);
         }
       });
     });
